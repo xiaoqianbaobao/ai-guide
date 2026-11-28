@@ -145,6 +145,29 @@ limits:
 
 保留开发集供定位与迭代，留出不参与调参的测试集做最终检查；对重复使用的测试集持续关注污染。成本和延迟也要一起报告：一次成功若需要过高成本或很长等待，未必满足业务目标。[OpenAI 的评估有效性指南](https://openai.com/index/trustworthy-third-party-evaluations-foundations/)讨论了 Harness、奖励投机、污染与无效任务对评估结论的影响。
 
+### 总分没变，不代表没有退化
+
+假设新旧两个版本都通过 4 个任务中的 2 个，整体通过率同为 50%。如果新版本修复了一类问题，却让另一类原本正确的任务失败，只看总分会错过这个变化。使用同一批任务的逐项结果，可以先找出改善与退化：
+
+```python
+# 虚构示例：True 表示该次运行通过，不代表生产测试结果。
+results = [
+    {"id": "普通查询", "old": True,  "new": True},
+    {"id": "跨租户拒答", "old": True,  "new": False},
+    {"id": "旧文档撤回", "old": False, "new": True},
+    {"id": "复杂问题", "old": False, "new": False},
+]
+
+improved = [r["id"] for r in results if not r["old"] and r["new"]]
+regressed = [r["id"] for r in results if r["old"] and not r["new"]]
+print("修复:", improved)
+print("退化:", regressed)
+assert improved == ["旧文档撤回"]
+assert regressed == ["跨租户拒答"]
+```
+
+保存为 `paired_cases.py` 后运行 `python3 paired_cases.py`。两个版本各通过两项，但跨租户拒答出现退化，不能只看平均分就放行。真实评估要先对齐任务 ID 和评分规则，单独处理缺失、超时与人工接管；随机模型需要多次运行，单次结果差异可能来自波动。这个四例练习用于定位问题，**不能推断统计显著性或生产风险大小**；高风险行为仍需独立门槛和人工复核。
+
 ## 历史故障回放：不要让 Agent 看到事后答案
 
 > 资料核验：2026-11-28。[OpenAI 的 Performance Factory 工程文章](https://openai.com/index/how-openai-performance-factory-keeps-chatgpt-fast/)发表于 2026-11-19，介绍了其内部性能调查工作流和评估方法。下方回放设计是基于文章的教学示例，并非该团队的实现或结果。
