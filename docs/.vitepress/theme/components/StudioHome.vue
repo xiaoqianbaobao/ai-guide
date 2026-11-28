@@ -3,10 +3,10 @@ import { withBase } from 'vitepress'
 const href = (path: string) => withBase(path)
 const stages = [
   ['01', '发现问题', '走进具体场景，找到值得解决的痛点。', '/10-product-fde/customer-discovery'],
-  ['02', '验证需求', '用访谈、现有替代方案和试点筛选假设。', '/10-product-fde/customer-discovery'],
+  ['02', '验证需求', '用访谈、现有替代方案和试点筛选假设。', '/10-product-fde/customer-discovery#_5-从访谈进入小型验证'],
   ['03', '做出产品', '用工程、AI 与评估，交付可运行方案。', '/agent/cases/enterprise-agent-local-lab'],
   ['04', '真实使用', '让真实用户参与，观察行为与反馈。', '/10-product-fde/pilot-to-first-customer'],
-  ['05', '争取成交', '计算价值、讨论报价，形成可交付合作。', '/10-product-fde/pilot-to-first-customer']
+  ['05', '争取成交', '计算价值、讨论报价，形成可交付合作。', '/10-product-fde/pilot-to-first-customer#_4-从试点承诺走向合作提案']
 ]
 </script>
 <template>
