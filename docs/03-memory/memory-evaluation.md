@@ -106,7 +106,36 @@ assert not check_refund(duplicate, "demo-1", 1200)
 print("状态断言通过")
 ```
 
-这只是一条状态断言，不验证审批、租户隔离、通知内容或政策是否适用；实际验收还要分别断言这些条件。对于禁止退款的用例，应断言退款数量为零。重复运行时可同时报告每次成功率，以及每个任务的多次运行是否全部成功；后者更严格，但对重复次数敏感，必须注明次数和样本量。
+这只是一条状态断言，不验证审批、租户隔离、通知内容或政策是否适用；实际验收还要分别断言这些条件。对于禁止退款的用例，应检查本次运行没有新增退款，并保留原有记录。重复运行时可同时报告每次成功率，以及每个任务的多次运行是否全部成功；后者更严格，但对重复次数敏感，必须注明次数和样本量。
+
+#### 再检查一次：有没有误操作其他订单
+
+上面的 `check_refund` 只检查目标订单。如果它创建了一笔正确退款，**同时误退了另一张订单**，这个检查依然会通过。更可靠的测试要比较运行前后的整个相关状态，而不是只查目标记录。下面是另一个独立的虚构示例：
+
+```python
+from collections import Counter
+
+def refund_counts(rows):
+    # 教学简化：只比较订单和金额；真实记录还要纳入租户、币种和状态等字段。
+    return Counter((r["order_id"], r["amount"]) for r in rows)
+
+def only_expected_change(before, after, expected):
+    old, new = refund_counts(before), refund_counts(after)
+    removed = old - new
+    added = new - old
+    wanted = Counter(expected)  # expected 是允许新增的 (订单 ID, 金额) 列表
+    return not removed and added == wanted
+
+before = [{"order_id": "old", "amount": 500}]
+good = before + [{"order_id": "demo-1", "amount": 1200}]
+bad = good + [{"order_id": "other", "amount": 900}]
+assert only_expected_change(before, good, [("demo-1", 1200)])
+assert not only_expected_change(before, bad, [("demo-1", 1200)])
+assert only_expected_change(before, before, [])  # 禁止退款：状态无新增或删除
+print("副作用检查通过")
+```
+
+保存为 `check_changes.py`，运行 `python3 check_changes.py`。`Counter` 保留重复次数，因此两笔相同退款不会被集合去重掩盖。这里假设已经取得完整且一致的前后快照；真实系统还要处理异步写入、退款状态变化和其他并发操作，必要时通过隔离测试环境、操作 ID 和审计记录归因。状态检查也不能代替授权与审批验证。
 
 避免评测泄漏：先用历史轨迹构造记忆，再在未用于构造记忆的任务上测试；不要将隐藏任务的标准答案写入记忆。STATE-Bench 的 [Agent Learning Track](https://github.com/microsoft/STATE-Bench/blob/main/docs/AGENT_LEARNING_TRACK.md) 明确区分了用于学习的轨迹与保留的测试任务，也规定不得把测试定义和环境当作学习提取的标准答案。自己做实验时还应对不同组隔离记忆目录，防止上一组运行污染下一组。
 
