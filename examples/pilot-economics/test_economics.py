@@ -26,6 +26,15 @@ class EconomicsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             calculate(self.scenario(adoption=1.1))
 
+    def test_non_finite_inputs_and_overflow_are_rejected(self):
+        for field in ('monthly_tasks', 'adoption', 'minutes_before', 'minutes_after',
+                      'hourly_cost', 'cash_realization', 'cost_per_adopted_task', 'monthly_fixed_cost'):
+            for value in (float('nan'), float('inf'), float('-inf')):
+                with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                    calculate(self.scenario(**{field: value}))
+        with self.assertRaisesRegex(ValueError, 'overflowed'):
+            calculate(self.scenario(hourly_cost=1e308))
+
 
 if __name__ == "__main__":
     unittest.main()

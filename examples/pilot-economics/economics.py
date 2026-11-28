@@ -1,5 +1,6 @@
 """Illustrative monthly pilot economics; not financial or pricing advice."""
 from dataclasses import dataclass
+import math
 
 
 @dataclass(frozen=True)
@@ -15,6 +16,10 @@ class Scenario:
 
 
 def calculate(s: Scenario) -> dict:
+    values = (s.monthly_tasks, s.adoption, s.minutes_before, s.minutes_after,
+              s.hourly_cost, s.cash_realization, s.cost_per_adopted_task, s.monthly_fixed_cost)
+    if not all(math.isfinite(value) for value in values):
+        raise ValueError("inputs must be finite")
     if s.monthly_tasks < 0 or not 0 <= s.adoption <= 1 or not 0 <= s.cash_realization <= 1:
         raise ValueError("invalid volume, adoption or cash realization")
     if any(value < 0 for value in (s.minutes_before, s.minutes_after, s.hourly_cost,
@@ -24,9 +29,12 @@ def calculate(s: Scenario) -> dict:
     hours_saved = adopted * (s.minutes_before - s.minutes_after) / 60
     time_value = hours_saved * s.hourly_cost
     incremental_cost = s.monthly_fixed_cost + adopted * s.cost_per_adopted_task
-    return {"adopted_tasks": adopted, "hours_saved": hours_saved,
-            "time_value": time_value, "incremental_cost": incremental_cost,
-            "estimated_cash_impact": time_value * s.cash_realization - incremental_cost}
+    result = {"adopted_tasks": adopted, "hours_saved": hours_saved,
+              "time_value": time_value, "incremental_cost": incremental_cost,
+              "estimated_cash_impact": time_value * s.cash_realization - incremental_cost}
+    if not all(math.isfinite(value) for value in result.values()):
+        raise ValueError("calculation overflowed")
+    return result
 
 
 if __name__ == "__main__":
