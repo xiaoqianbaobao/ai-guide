@@ -37,6 +37,32 @@ module: tools
 
 对外部写入生成稳定的操作 ID：先记录待执行意图，再调用支持幂等键的服务，最后记录结果。若请求超时，先按操作 ID 查询结果，再决定是否重试；下游不支持幂等或查询时，不能声称实现了恰好一次执行，应进入人工核对或补偿流程。
 
+### 工具报错后，Agent 应该知道下一步是什么
+
+[Anthropic 的工具设计文章](https://www.anthropic.com/research/writing-tools-for-agents)建议，参数错误要提供清晰、可操作的反馈，而不是只返回堆栈。但“可操作”不能等同于“让模型自行绕过限制”：参数不合法可以修正，权限拒绝不能通过换租户或猜 ID 解决；写操作超时则可能已经成功，不能直接重发。
+
+下面是一个**离线教学示例**，把服务端分类后的结果映射为给 Agent 的简短信息。保存为 `tool_error_demo.py` 并执行 `python3 tool_error_demo.py`：
+
+```python
+def tool_feedback(kind):
+    # 由可信服务端分类；不把原始异常、数据库信息或用户数据拼进消息。
+    replies = {
+        "invalid_query": {"status": "invalid_input", "next": "缩短查询词后重试"},
+        "permission_denied": {"status": "denied", "next": "停止访问，交由授权人员处理"},
+        "write_timeout": {"status": "unknown", "next": "使用原操作 ID 对账，勿重复提交"},
+        "read_unavailable": {"status": "unavailable", "next": "按服务端重试预算等待或升级"},
+    }
+    return replies.get(kind, {"status": "error", "next": "停止并交由人工处理"}).copy()
+
+assert tool_feedback("permission_denied")["status"] == "denied"
+assert tool_feedback("write_timeout")["status"] == "unknown"
+assert tool_feedback("unexpected")["next"] == "停止并交由人工处理"
+for kind in ("invalid_query", "permission_denied", "write_timeout", "read_unavailable"):
+    print(kind, tool_feedback(kind))
+```
+
+这个函数只展示分类，不会执行重试、查询或授权，也不能从任意异常自动判断外部操作是否完成。真实系统需在可信层限制重试次数与费用、核验操作 ID 和下游合同，并避免把敏感堆栈或不可信网页内容原样放进模型上下文。可以结合[工单跨服务对账练习](../agent/cases/cross-service-write-recovery)观察为什么写超时必须保留 `unknown`。
+
 ## 可观测性与评估
 
 一次运行至少关联 `task_id`、`step_id`、工具名、耗时、结果状态和错误类型；模型与提示版本、token/费用也应按需要记录。日志应限制访问、脱敏并设定保留期，避免把完整上下文与密钥无差别写入。
