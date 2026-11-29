@@ -50,9 +50,12 @@ function closePanels() {
 function handleOutsideClick(event: PointerEvent) {
   if (!(event.target as Element | null)?.closest('.next-dropdown')) openDropdown.value = null
 }
+const copyTimers = new WeakMap<HTMLButtonElement, number>()
 async function copyCode(event: MouseEvent) {
   const button = (event.target as Element | null)?.closest<HTMLButtonElement>('button.copy')
   if (!button) return
+  // VitePress also listens on window; handle each click exactly once.
+  event.stopPropagation()
   const code = button.parentElement?.querySelector('pre code')?.textContent
   if (code == null) return
   try {
@@ -61,11 +64,16 @@ async function copyCode(event: MouseEvent) {
       const input = document.createElement('textarea')
       input.value = code
       input.style.cssText = 'position:fixed;opacity:0;pointer-events:none'
+      input.setAttribute('readonly', '')
+      const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
       document.body.appendChild(input)
-      input.select()
-      const copied = document.execCommand('copy')
-      input.remove()
-      if (!copied) throw new Error('copy failed')
+      try {
+        input.select()
+        if (!document.execCommand('copy')) throw new Error('copy failed')
+      } finally {
+        input.remove()
+        previousFocus?.focus()
+      }
     }
     button.dataset.copyState = 'success'
     button.setAttribute('aria-label', '已复制代码')
@@ -73,7 +81,12 @@ async function copyCode(event: MouseEvent) {
     button.dataset.copyState = 'error'
     button.setAttribute('aria-label', '复制失败，请手动复制代码')
   }
-  window.setTimeout(() => { delete button.dataset.copyState; button.setAttribute('aria-label', '复制代码') }, 2000)
+  window.clearTimeout(copyTimers.get(button))
+  copyTimers.set(button, window.setTimeout(() => {
+    delete button.dataset.copyState
+    button.setAttribute('aria-label', '复制代码')
+    copyTimers.delete(button)
+  }, 2000))
 }
 function scrollContentWithKeyboard(event: KeyboardEvent) {
   const target = event.target instanceof HTMLElement ? event.target : null
