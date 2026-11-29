@@ -226,7 +226,7 @@ good_context = """
 <evidence>      已验证的事实和数据
 <history>       压缩后的历史摘要
 <tool_results>  工具调用返回值
-<thinking>      模型的推理过程（Chain of Thought）
+<decisions>     可记录、可审计的决策与依据
 <next_step>     预期的下一步动作
 ```
 
@@ -236,45 +236,32 @@ good_context = """
 
 **目标**：保留信息密度，而不是保留原文长度。
 
-上下文压缩不是"删字"，而是把已完成的历史变成**高密度状态**：
+上下文压缩不是“删字”，而是挑选继续任务需要的状态。下面是一个**规则化交接示例**：输入已经由应用整理为结构化记录；代码只格式化这些记录，并不理解或自动总结任意聊天记录。
 
 ```python
-def compress_history(conversation_history: list[dict]) -> str:
-    """
-    把多轮历史压缩成结构化状态摘要
-    """
-    # 原始：15 轮对话，约 3000 tokens
-    # 压缩后：结构化摘要，约 300 tokens
-    
-    return """
-    <history_summary>
-    已确认事实：
-    - Node.js v18.x，npm v9.x
-    - 依赖安装成功（npm install 无报错）
-    - 端口占用是根本原因
-    
-    已尝试动作：
-    - ✅ 重启 nginx → 无效
-    - ✅ 清除构建缓存 → 无效
-    - ❌ 强制 kill 端口进程 → 权限不足
-    
-    当前待解决：
-    - 以无 root 权限的方式释放端口 8080
-    
-    不再需要重复的背景：
-    - 项目基本信息、初始环境配置
-    </history_summary>
-    """
+def handoff(state: dict) -> str:
+    fields = (
+        ("目标", "goal"), ("约束", "constraints"),
+        ("已验证", "verified"), ("结果未知", "unknown"),
+        ("下一步", "next_steps"),
+    )
+    return "\n".join(f"{label}：{state[key]}" for label, key in fields)
+
+state = {
+    "goal": "恢复工单创建流程",
+    "constraints": "不得重复创建工单",
+    "verified": "操作 op-17 已发出，响应超时",
+    "unknown": "下游是否已创建 op-17 尚未确认",
+    "next_steps": "按 op-17 查询并核对内容；查不到也不直接重发",
+}
+print(handoff(state))
 ```
 
-**压缩的时机**：
+将示例保存为 `handoff.py`，运行 `python3 handoff.py`。如果交接时把“响应超时”压成“创建失败”，下一次执行可能重复写入。这里的记录全是虚构教学数据，不能代替下游查询和授权检查。
 
-```
-轮次 1-3:    原文保留（信息新鲜，模型需要细节）
-轮次 4-8:    部分压缩（保留关键节点，删除重复确认）
-轮次 9+:     激进压缩（只保留已确认事实和未解决问题）
-长对话:      分层压缩（近期原文 + 中期摘要 + 远期结论）
-```
+**何时压缩？**不要把固定对话轮数当成通用阈值：一次工具输出就可能很长，不同模型的窗口与计数方式也不同。可以在接近上下文预算或阶段切换时生成摘要，预留模型输出空间；同时保留可追溯的原始记录或外部状态，交接后核验未完成事项、权限、待确认动作和关键信息。摘要可能遗漏或误写，尤其不能把它当成外部操作已完成的证据。
+
+[OpenAI 的记忆与压缩示例](https://developers.openai.com/cookbook/examples/agents_sdk/building_reliable_agents_memory_compaction)区分了当前任务的压缩状态、供未来任务使用的记忆和需要人审的产物；[Anthropic 的 Harness 文章](https://www.anthropic.com/research/managed-agents)提醒，被压缩移出上下文的消息只有在另行保存时才能恢复。这些是设计依据，不意味着任一压缩方案能保证长期任务正确。进一步的外部写入恢复练习见[跨服务写入如何恢复](../agent/cases/cross-service-write-recovery)。
 
 ### 5.4 排序（Ordering）
 
