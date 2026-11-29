@@ -11,6 +11,7 @@ import ArticleHeader from './components/ArticleHeader.vue'
 import KnowledgeMap from './components/KnowledgeMap.vue'
 import Quiz from './components/Quiz.vue'
 import ResourceCard from './components/ResourceCard.vue'
+import WriteRecoveryLab from './components/WriteRecoveryLab.vue'
 
 export default {
   Layout,
@@ -22,6 +23,7 @@ export default {
     app.component('KnowledgeMap', KnowledgeMap)
     app.component('Quiz', Quiz)
     app.component('ResourceCard', ResourceCard)
+    app.component('WriteRecoveryLab', WriteRecoveryLab)
     app.component('Mermaid', defineAsyncComponent(() => import('vitepress-plugin-mermaid/Mermaid.vue')))
   }
 } satisfies Theme
