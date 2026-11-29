@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 const chapters = ['位置与向量', '注意力遮罩', '层与残差', 'KV Cache', '采样']
 const chapter = ref(0)
@@ -21,16 +21,19 @@ const projections = computed(() => cacheOn.value ? contextLength.value : context
 const visiblePositions = computed(() => [...Array.from({ length: Math.min(11, contextLength.value - 1) }, (_, i) => i + 1), contextLength.value])
 const hiddenPositions = computed(() => Math.max(0, contextLength.value - 12))
 const temperature = ref(1)
+const topK = ref(3)
 const candidates = ['睡觉', '奔跑', '发光']
 const logits = [1.2, 0.7, -0.3]
 const probabilities = computed(() => {
-  const scaled = logits.map(x => x / temperature.value)
+  const selected = new Set(logits.map((_, i) => i).sort((a, b) => logits[b] - logits[a]).slice(0, topK.value))
+  const scaled = logits.map((x, i) => selected.has(i) ? x / temperature.value : -Infinity)
   const max = Math.max(...scaled)
   const weights = scaled.map(x => Math.exp(x - max))
   const total = weights.reduce((a, b) => a + b, 0)
   return weights.map(x => x / total)
 })
 const sampled = ref('')
+watch([temperature, topK], () => { sampled.value = '' })
 function sample() {
   const x = Math.random()
   let sum = 0
@@ -93,12 +96,13 @@ const fmt = (n: number) => n.toFixed(3)
       <p class="note">每个位置的一组 K 和 V 作为一个计数单位。本例假设从空序列逐个处理：无缓存按 1 + … + N，有缓存按 N；图中省略中间位置时仍计入总数。它不是完整计算量、真实延迟或显存测量；实际系统会按层与头维护缓存，且通常还有预填充阶段。</p>
     </section>
     <section v-else class="panel">
-      <p class="eyebrow">第五步 · 下一个 token</p><h2>温度如何改变采样分布？</h2>
-      <p>固定三个虚构候选项的 logits，调整温度后用 softmax 得到概率，再进行一次本地随机抽样。</p>
+      <p class="eyebrow">第五步 · 下一个 token</p><h2>温度与 top-k 如何改变采样？</h2>
+      <p>固定三个虚构候选项的 logits：top-k 先限制候选范围，温度调整保留项的相对概率，再用 softmax 和随机抽样选择一项。</p>
       <label class="control" for="workshop-temperature">温度：{{ temperature.toFixed(1) }}</label><input id="workshop-temperature" v-model.number="temperature" type="range" min="0.2" max="2" step="0.1">
-      <div class="distribution" aria-live="polite"><div v-for="(word, i) in candidates" :key="word"><span>{{ word }} <small>logit {{ logits[i] }}</small></span><strong>{{ (probabilities[i] * 100).toFixed(1) }}%</strong><div class="track"><div :style="{ width: `${probabilities[i] * 100}%` }"></div></div></div></div>
+      <label class="control" for="workshop-top-k">保留概率最高的候选数 top-k：{{ topK }}</label><input id="workshop-top-k" v-model.number="topK" type="range" min="1" max="3" step="1">
+      <div class="distribution" aria-live="polite"><div v-for="(word, i) in candidates" :key="word"><span>{{ word }} <small>logit {{ logits[i] }}{{ probabilities[i] === 0 ? ' · 已过滤' : '' }}</small></span><strong>{{ (probabilities[i] * 100).toFixed(1) }}%</strong><div class="track"><div :style="{ width: `${probabilities[i] * 100}%` }"></div></div></div></div>
       <button type="button" class="sample" @click="sample">抽样一次</button><span v-if="sampled" class="sampled" role="status">本次：{{ sampled }}</span>
-      <p class="note">这是三个固定分数上的随机实验，不调用语言模型；单次结果不能代表长期频率。真实生成还可能采用 top-k、top-p 等策略。</p>
+      <p class="note">本例中温度始终大于 0，top-k 按固定 logits 排序；当 k=1 时只剩一个候选，调温度不会改变结果。这是三个固定分数上的随机实验，不调用语言模型；单次结果不能代表长期频率，也没有实现 top-p 等其他策略。</p>
     </section>
     <div class="chapter-actions"><button type="button" :disabled="chapter === 0" @click="chapter--">上一节</button><span>{{ chapter + 1 }} / {{ chapters.length }}</span><button type="button" :disabled="chapter === chapters.length - 1" @click="chapter++">下一节</button></div>
   </div>
