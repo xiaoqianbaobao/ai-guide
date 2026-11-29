@@ -13,6 +13,8 @@ const rotated = computed(() => {
   return [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle)]
 })
 const layer = ref(1)
+const towerAngle = ref(0)
+const pulseVersion = ref(0)
 const contextLength = ref(8)
 const cacheOn = ref(true)
 const projections = computed(() => cacheOn.value ? contextLength.value : contextLength.value * (contextLength.value + 1) / 2)
@@ -54,8 +56,15 @@ const fmt = (n: number) => n.toFixed(3)
       <p class="eyebrow">第三步 · 层叠结构</p><h2>一层做什么，多层又意味着什么？</h2>
       <p>选择一层，沿着示意路径看信息如何经过注意力、残差和前馈网络。</p>
       <label class="control" for="workshop-layer">当前层：{{ layer }} / 6</label><input id="workshop-layer" v-model.number="layer" type="range" min="1" max="6" step="1">
+      <label class="control" for="workshop-angle">调整观察角度：{{ towerAngle }}°</label><input id="workshop-angle" v-model.number="towerAngle" type="range" min="-35" max="35" step="5">
+      <div class="tower-stage" aria-hidden="true">
+        <div :key="pulseVersion" class="tower-scene" :class="{ 'is-pulsing': pulseVersion > 0 }" :style="{ '--tower-angle': `${towerAngle}deg` }">
+          <div v-for="i in 6" :key="i" class="tower-plate" :class="{ selected: i === layer }" :style="{ transform: `translateZ(${(i - 1) * 20}px)`, animationDelay: `${(i - 1) * 0.16}s` }"><span>第 {{ i }} 层</span></div>
+        </div>
+      </div>
+      <div class="tower-controls"><button type="button" @click="pulseVersion++">播放信息流示意</button><span aria-live="polite">{{ pulseVersion ? '示意动画已触发' : `已选择第 ${layer} 层` }}</span></div>
       <div class="blocks"><div>输入表示</div><div>注意力 + 残差</div><div>前馈网络 + 残差</div><div>输出到下一层</div></div>
-      <p class="note">仅展示常见的层级关系，不计算模型激活；归一化位置、激活函数和具体结构随架构而异，不能把示意图当作所有 Transformer 的实现。</p>
+      <p class="note">层塔和光效仅展示常见的层级关系，不计算模型激活；归一化位置、激活函数和具体结构随架构而异，不能把示意图当作所有 Transformer 的实现。系统设置为减少动态效果时，动画会关闭。</p>
     </section>
     <section v-else-if="chapter === 3" class="panel">
       <p class="eyebrow">第四步 · 推理缓存</p><h2>为什么要保存已经算过的 K、V？</h2>
@@ -79,4 +88,16 @@ const fmt = (n: number) => n.toFixed(3)
 
 <style scoped>
 .workshop{margin:1.5rem 0;border:1px solid var(--next-border);border-radius:12px;background:var(--next-bg);overflow:hidden}.chapters{display:flex;gap:.5rem;overflow:auto;padding:1rem;border-bottom:1px solid var(--next-border)}button{padding:.6rem .8rem;border:1px solid var(--next-border);border-radius:6px;background:var(--next-panel);color:var(--next-text);font:inherit;white-space:nowrap}button[aria-current],button[aria-pressed="true"]{border-color:var(--next-accent);color:var(--next-accent);font-weight:700}button:disabled{opacity:.4;cursor:not-allowed}.panel{padding:clamp(1rem,3vw,1.5rem)}.panel h2{font-size:1.45rem;margin:.5rem 0 1rem;padding:0;border:0}.eyebrow{color:var(--next-accent);font-size:.875rem;font-weight:700}.buttons{display:flex;flex-wrap:wrap;gap:.5rem}.control{display:flex;align-items:center;gap:.5rem;margin:1rem 0;font-weight:600}.panel input[type="range"]{width:100%;accent-color:var(--next-accent)}.panel input[type="checkbox"]{accent-color:var(--next-accent)}.output{display:flex;justify-content:space-between;gap:.8rem;flex-wrap:wrap;padding:1rem;background:var(--next-panel);border:1px solid var(--next-border);border-radius:8px}.output strong{color:var(--next-accent);font-size:1.3rem}.note{color:var(--next-muted);font-size:.9rem;line-height:1.7}.blocks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}.blocks div{padding:.8rem;background:var(--next-panel);border:1px solid var(--next-border);border-radius:6px}.distribution{display:grid;gap:.75rem}.distribution span,.distribution strong{display:inline-block}.distribution strong{float:right}.distribution small{color:var(--next-muted)}.track{clear:both;height:8px;background:var(--next-border);border-radius:10px;overflow:hidden}.track div{height:100%;background:var(--next-accent)}.sample{margin-top:1rem}.sampled{margin-left:.8rem;font-weight:700}.chapter-actions{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem;border-top:1px solid var(--next-border)}.chapter-actions span{color:var(--next-muted)}@media(max-width:500px){.blocks{grid-template-columns:1fr}}
+</style>
+
+<style scoped>
+.tower-stage{height:250px;display:grid;place-items:center;margin:1rem 0;background:var(--next-panel);border:1px solid var(--next-border);border-radius:8px;overflow:hidden;perspective:800px}
+.tower-scene{position:relative;width:150px;height:90px;transform-style:preserve-3d;transform:translateY(38px) rotateX(58deg) rotateZ(-30deg) rotateY(var(--tower-angle));transition:transform .2s ease}
+.tower-plate{position:absolute;inset:0;display:grid;place-items:center;border:2px solid var(--next-accent);border-radius:10px;background:var(--next-panel);color:var(--next-text);font-weight:700;opacity:.86;box-shadow:0 5px 12px #0002}
+.tower-plate.selected{background:var(--next-accent);color:var(--next-panel);opacity:1}
+.is-pulsing .tower-plate{animation:tower-pulse .65s ease 1}
+.tower-controls{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin:1rem 0}.tower-controls span{font-size:.9rem;color:var(--next-muted)}
+@keyframes tower-pulse{50%{background:#e9b95f;color:#1b2420;opacity:1}}
+@media(max-width:400px){.tower-scene{transform:translateY(32px) scale(.8) rotateX(58deg) rotateZ(-30deg) rotateY(var(--tower-angle))}}
+@media(prefers-reduced-motion:reduce){.tower-scene{transition:none}.is-pulsing .tower-plate{animation:none}}
 </style>
