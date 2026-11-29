@@ -311,18 +311,22 @@ tool_result = "success"
 
 模型无法从中推断下一步。
 
-**✅ 正确做法：结构化摘要回注**
+**一种做法：把已提取的证据组织成结构化摘要回注**
+
+下面只展示摘要格式，不实现日志解析；调用方必须先从实际日志中提取错误行和行数，不能用固定文本冒充分析结果。
 
 ```python
-def summarize_build_result(raw_log: str) -> dict:
+def make_error_summary(error_line: str, log_lines: int) -> dict:
     return {
         "status": "failed",
         "error_type": "port_conflict",
-        "error_line": "Error: EADDRINUSE: address already in use :::3000",
+        "error_line": error_line,  # 由调用方从实际日志提取并分类
         "suggested_action": "检查 3000 端口占用情况",
-        "log_lines": 4821,  # 告诉模型日志量，但不全量传入
+        "log_lines": log_lines,
     }
 ```
+
+这个函数适用于调用方**已经确认是 3000 端口冲突**的情况；它没有判断日志真假，也不适用于其他错误。生产中应先做可靠分类、去除敏感数据，保留可追溯的原始日志引用，并在分类不确定时明确标注，而不是给出确定的错误类型。
 
 结构化摘要让模型：
 1. 知道发生了什么（状态 + 错误类型）
@@ -333,10 +337,10 @@ def summarize_build_result(raw_log: str) -> dict:
 
 ## 十、完整工程示例：代码 Agent 的 Tool Use 轨迹
 
-假设用户说：**"帮我找出为什么构建失败，并修复后验证。"**
+假设用户说：**“帮我找出为什么开发服务启动失败，并修复后验证。”**下面是虚构轨迹，端口、输出和耗时均为示例；是否允许变更配置及使用新端口，还要先确认用户要求和项目约束。
 
 ```
-步骤 1 — 感知：read_file("build.log")
+步骤 1 — 感知：read_file("startup.log")
   → 返回：摘要 { status: failed, error: port 3000 occupied }
 
 步骤 2 — 推理：需要找是哪个进程占用了端口
@@ -347,15 +351,20 @@ def summarize_build_result(raw_log: str) -> dict:
 步骤 5 — 行动：read_file("package.json")
   → 返回：{ scripts: { start: "node server.js --port 3000" } }
 
-步骤 6 — 推理：可以修改端口或终止旧进程，选择修改配置
+步骤 6 — 推理：确认项目允许修改配置，并检查候选端口 3001 可用
 步骤 7 — 行动：edit_file("package.json", change_port_to=3001)
   → 返回：{ success: true, diff: "port: 3000 → 3001" }
 
 步骤 8 — 验证：run_command("npm run build")
   → 返回：{ status: success, duration: "23s" }
 
-步骤 9 — 结束：任务完成，生成摘要报告
+步骤 9 — 验证：启动开发服务并检查实际监听地址与健康响应
+  → 返回：{ listening: "127.0.0.1:3001", health: "ok" }
+
+步骤 10 — 清理与报告：按约定停止测试进程，说明端口变更及验证结果
 ```
+
+构建成功只证明该构建命令成功，**不能证明服务已在新端口启动，也不能证明冲突已解除**。候选端口在检查与绑定之间也可能被占用，因此最终要看实际启动结果；如果启动或健康检查失败，应保留失败证据并继续排查，而不是宣布任务完成。
 
 注意这里最关键的不是"能调用多少工具"，而是：
 
