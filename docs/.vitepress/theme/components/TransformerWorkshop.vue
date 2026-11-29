@@ -50,6 +50,17 @@ const fmt = (n: number) => n.toFixed(3)
       <p>这里将三个预设 token 映射为二维教学向量，两个“小猫”有相同初始向量。选择位置，再打开旋转，比较它们。</p>
       <div class="buttons"><button v-for="(word, i) in words" :key="i" type="button" :aria-pressed="token === i" @click="token = i">{{ i + 1 }} · {{ word }}</button></div>
       <label class="control"><input v-model="positionOn" type="checkbox"> 加入位置旋转</label>
+      <div class="vector-visual">
+        <svg viewBox="0 0 220 220" role="img" :aria-label="`原向量 [${embeddings[token].join(', ')}]；当前位置向量 [${rotated.map(fmt).join(', ')}]`">
+          <defs><marker id="vector-original-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--next-muted)" /></marker><marker id="vector-result-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--next-accent)" /></marker></defs>
+          <circle cx="110" cy="110" r="70" fill="none" stroke="var(--next-border)" stroke-width="1" />
+          <path d="M 25 110 H 195 M 110 25 V 195" fill="none" stroke="var(--next-border)" stroke-width="1" />
+          <line x1="110" y1="110" :x2="110 + 70 * embeddings[token][0]" :y2="110 - 70 * embeddings[token][1]" stroke="var(--next-muted)" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#vector-original-arrow)" />
+          <line x1="110" y1="110" :x2="110 + 70 * rotated[0]" :y2="110 - 70 * rotated[1]" stroke="var(--next-accent)" stroke-width="3" marker-end="url(#vector-result-arrow)" />
+          <circle cx="110" cy="110" r="3" fill="var(--next-text)" />
+        </svg>
+        <div class="vector-legend"><span><i class="original"></i> 原始向量</span><span><i class="result"></i> 当前向量</span><small>箭头重合时，当前向量覆盖原始向量。</small></div>
+      </div>
       <div class="output" aria-live="polite"><span>位置 {{ token + 1 }} · {{ words[token] }}</span><strong>[{{ rotated.map(fmt).join(', ') }}]</strong></div>
       <p class="note">这是二维旋转的简化演示：角度按位置递增；它不是完整的 RoPE 实现，也没有运行分词器或真实词嵌入。</p>
     </section>
@@ -98,6 +109,7 @@ const fmt = (n: number) => n.toFixed(3)
 </style>
 
 <style scoped>
+.vector-visual{display:flex;align-items:center;justify-content:center;gap:1rem;flex-wrap:wrap;margin:1rem 0;padding:1rem;border:1px solid var(--next-border);border-radius:8px;background:var(--next-panel)}.vector-visual svg{width:min(100%,220px);height:auto}.vector-legend{display:grid;gap:.5rem;max-width:12rem;color:var(--next-muted);font-size:.85rem}.vector-legend span{display:flex;align-items:center;gap:.5rem}.vector-legend i{display:inline-block;width:1.5rem;border-top:3px solid var(--next-accent)}.vector-legend i.original{border-top:2px dashed var(--next-muted)}.vector-legend small{line-height:1.5}
 .cache-visual{margin:1rem 0;padding:1rem;background:var(--next-panel);border:1px solid var(--next-border);border-radius:8px}.cache-visual>strong{display:block;line-height:1.5}.cache-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(55px,1fr));gap:.45rem;margin:.8rem 0}.cache-cell{display:grid;gap:.15rem;text-align:center;padding:.5rem .25rem;border:1px solid var(--next-border);border-radius:6px;background:var(--next-bg)}.cache-cell small{font-size:.75rem}.cache-cell.current{border-color:var(--next-accent);color:var(--next-accent);font-weight:700}.cache-cell.recalculated{border-color:#b66e3c}.cache-ellipsis{align-self:center;text-align:center;font-size:.8rem;color:var(--next-muted)}.cache-visual p{margin:.5rem 0 0;font-size:.9rem;line-height:1.6;color:var(--next-muted)}
 .tower-stage{height:250px;display:grid;place-items:center;margin:1rem 0;background:var(--next-panel);border:1px solid var(--next-border);border-radius:8px;overflow:hidden;perspective:800px}
 .tower-scene{position:relative;width:150px;height:90px;transform-style:preserve-3d;transform:translateY(38px) rotateX(58deg) rotateZ(-30deg) rotateY(var(--tower-angle));transition:transform .2s ease}
