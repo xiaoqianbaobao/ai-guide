@@ -107,6 +107,48 @@ print("错误多角色流程:", "跨租户资料被放行" if multi else "未返
 
 保存为 `role_boundary_demo.py`，执行 `python3 role_boundary_demo.py`。这个反例只说明**这两个具体实现**的差异，不证明单 Agent 天生更安全，也不代表真实模型的攻击成功率。真正的授权必须由可信服务端在每次检索和后续工具调用时执行，审核角色不能自行授予权限。下一步可运行[企业助手的租户隔离测试](../agent/cases/enterprise-agent-local-lab)，比较有身份和数据库边界的本地教学实现。
 
+### 用真实 LangGraph 跑一条离线图
+
+前面的例子没有使用 LangGraph。下面用真实的 `StateGraph` 把**授权检索 → 格式化回答**接起来，节点都是确定性 Python 函数，不调用模型或网络。先在独立虚拟环境安装 `langgraph==0.6.11`；本示例在该版本上验证，安装依赖需要网络。保存为 `offline_graph.py`：
+
+```python
+from typing import TypedDict
+from langgraph.graph import StateGraph, START, END
+
+class State(TypedDict):
+    tenant: str
+    query: str
+    matches: list[str]
+    answer: str
+
+docs = [("support", "退款", "核对订单"), ("hr", "薪酬", "虚构人事规则")]
+
+def search(state: State):
+    matches = [text for tenant, title, text in docs
+               if tenant == state["tenant"] and state["query"] in title]
+    return {"matches": matches}
+
+def answer(state: State):
+    return {"answer": state["matches"][0] if state["matches"] else "资料不足"}
+
+builder = StateGraph(State)
+builder.add_node("search", search)
+builder.add_node("answer", answer)
+builder.add_edge(START, "search")
+builder.add_edge("search", "answer")
+builder.add_edge("answer", END)
+graph = builder.compile()
+
+allowed = graph.invoke({"tenant": "support", "query": "退款"})
+denied = graph.invoke({"tenant": "support", "query": "薪酬"})
+assert allowed["answer"] == "核对订单"
+assert denied["answer"] == "资料不足" and denied["matches"] == []
+print("允许查询:", allowed["answer"])
+print("跨租户查询:", denied["answer"])
+```
+
+运行 `python3 offline_graph.py`，应看到“核对订单”和“资料不足”。这里把租户直接放在输入状态中只是为了演示，真实用户可以伪造这个字段；生产服务需要在图外认证调用者、从可信身份注入权限，并在每个数据访问边界执行授权。该图没有模型、真实数据库、检查点或并发控制，也不是多 Agent 性能比较。图的节点与连线可对照 [LangGraph 官方文档](https://docs.langchain.com/oss/python/langgraph/graph-api)核查，升级版本后需要重跑测试。
+
 ---
 
 ## 第二部分：最实用的四角色结构
