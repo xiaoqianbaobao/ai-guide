@@ -14,6 +14,8 @@ import ResourceCard from './components/ResourceCard.vue'
 import WriteRecoveryLab from './components/WriteRecoveryLab.vue'
 import ZeroFailureLab from './components/ZeroFailureLab.vue'
 import LabsIndex from './components/LabsIndex.vue'
+import AttentionMaskLab from './components/AttentionMaskLab.vue'
+import TransformerWorkshop from './components/TransformerWorkshop.vue'
 
 export default {
   Layout,
@@ -28,6 +30,8 @@ export default {
     app.component('WriteRecoveryLab', WriteRecoveryLab)
     app.component('ZeroFailureLab', ZeroFailureLab)
     app.component('LabsIndex', LabsIndex)
+    app.component('AttentionMaskLab', AttentionMaskLab)
+    app.component('TransformerWorkshop', TransformerWorkshop)
     app.component('Mermaid', defineAsyncComponent(() => import('vitepress-plugin-mermaid/Mermaid.vue')))
   }
 } satisfies Theme
