@@ -304,50 +304,38 @@ Last 用户最新输入（紧邻生成位置效果更好）
 
 **目标**：让上下文随着任务阶段切换而演化。
 
-上下文不是一次性拼好就结束，而是**每一轮都在被重新构造**：
+上下文不是一次性拼好就结束，而是**每一轮都在被重新构造**。下面的离线练习把待确认事项和工具观察分别保存；切换阶段时，不能因为旧工具结果不再注入模型，就把“写入结果未知”一并丢掉。
+
+在仓库根目录运行，无需额外依赖：
+
+```bash
+cd examples/context-state
+python3 context_state.py
+python3 -m unittest -v
+```
+
+第一条命令使用虚构的 `op-17` 输出 JSON；第二条运行三项测试，检查阶段切换、最近观察数量和结果副本。完整代码在 [示例目录](https://github.com/xiaoqianbaobao/ai-guide/tree/main/examples/context-state)，使用方法如下：
 
 ```python
-class ContextManager:
-    def __init__(self):
-        self.task = ""
-        self.constraints = []
-        self.evidence = []
-        self.completed_steps = []
-        self.tool_results = []
-    
-    def update_after_tool_call(self, tool_name: str, result: str):
-        """工具调用后更新上下文"""
-        # 新结果进入证据区
-        self.evidence.append(f"[{tool_name}]: {summarize(result)}")
-        # 清理过期的旧工具结果
-        self.tool_results = [r for r in self.tool_results if r["fresh"]]
-    
-    def advance_phase(self, completed: str, next_phase: str):
-        """阶段推进后压缩旧阶段信息"""
-        self.completed_steps.append(compress(completed))
-        self.task = next_phase
-        # 旧阶段的详细历史不再保留原文
-    
-    def build(self) -> str:
-        """构建当前轮次的上下文"""
-        return f"""
-        <task>{self.task}</task>
-        <constraints>{format_list(self.constraints)}</constraints>
-        <completed>{format_list(self.completed_steps)}</completed>
-        <evidence>{format_list(self.evidence)}</evidence>
-        <tool_results>{format_list(self.tool_results)}</tool_results>
-        """
+from context_state import ContextState
+
+state = ContextState("核对工单", ["不得重复创建工单"], pending=["op-17 是否创建未知"])
+state.record_tool_result("lookup", "暂未查到 op-17；查询可能延迟")
+state.advance_phase("已查询一次下游", "等待进一步对账")
+context = state.build(recent_limit=2)
 ```
+
+`pending` 是应用显式维护的未决事项，不会随最近观察数量变化；`observations` 仍保留在当前进程的内存里，`build` 只选择最近记录进入这一轮上下文。工具输出被标为低信任观察，不自动成为事实或指令。调用方需要自己验证 `advance_phase` 中的完成描述；这个类不会判断查询结果是否真实，也不会持久化、控制 token、处理并发或保证模型遵守约束。真实长任务还需要持久存储、访问控制、来源和外部状态复核。
 
 **更新的典型场景**：
 
 | 触发时机         | 更新动作                                 |
 |-----------------|------------------------------------------|
-| 工具调用完成     | 新结果进入 evidence，旧中间结果归档       |
-| 子任务完成       | 详细过程压缩为结论，加入 completed_steps  |
+| 工具调用完成     | 记录工具观察，验证后再决定哪些可以作为事实 |
+| 子任务完成       | 记录可核验的结论和依据，原始过程按策略保存 |
 | 新阶段开始       | task 更新，部分 background 可以移除       |
 | 发现新约束       | constraints 追加，重新排序               |
-| 失败路径关闭     | 只保留"X 方案无效"结论，删除详细过程      |
+| 失败路径关闭     | 保留结论、适用条件和必要证据，避免下次无依据地重复 |
 
 ---
 
