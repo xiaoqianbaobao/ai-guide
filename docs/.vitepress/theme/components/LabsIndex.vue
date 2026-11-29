@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import { withBase } from 'vitepress'
+
+const labs = [
+  { category: 'Agent 工程', title: '工单超时后，对账还是重试？', description: '选择故障时点，对比原 ID 与新 ID 重试，观察下游是否出现重复工单。', outcome: '理解未知状态、幂等与对账的边界', href: '/agent/cases/cross-service-write-recovery#recovery-lab-title', article: '/agent/cases/cross-service-write-recovery' },
+  { category: '数学与评估', title: '20 次都没失败，说明什么？', description: '调整测试次数和假设失败率，比较零失败概率与置信区间上界。', outcome: '区分已观察结果、假设和估计', href: '/models/probability-for-agent-evals#zero-lab-title', article: '/models/probability-for-agent-evals' }
+]
+</script>
+
+<template>
+  <div class="labs-grid">
+    <article v-for="lab in labs" :key="lab.href" class="lab-card">
+      <span class="category">{{ lab.category }} · 浏览器内实验</span>
+      <h3>{{ lab.title }}</h3>
+      <p>{{ lab.description }}</p>
+      <p class="outcome">练习目标：{{ lab.outcome }}</p>
+      <div class="links"><a class="launch" :href="withBase(lab.href)">开始实验</a><a :href="withBase(lab.article)">阅读配套教程</a></div>
+    </article>
+  </div>
+</template>
+
+<style scoped>
+.labs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1.5rem 0}.lab-card{display:flex;flex-direction:column;gap:.8rem;padding:1.3rem;border:1px solid var(--next-border);border-radius:10px;background:var(--next-bg)}.category{font-size:.875rem;font-weight:700;color:var(--next-accent)}.lab-card h3{font-size:1.2rem;line-height:1.45;margin:0}.lab-card p{line-height:1.7;margin:0}.lab-card .outcome{font-size:.9rem;color:var(--next-muted)}.links{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-top:auto;padding-top:.4rem}.links a{font-weight:600}.next-article .links a.launch{display:inline-block;padding:.6rem .85rem;border-radius:6px;background:var(--next-accent);color:var(--next-panel)}@media(max-width:700px){.labs-grid{grid-template-columns:1fr}}
+</style>

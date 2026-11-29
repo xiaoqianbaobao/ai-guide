@@ -13,6 +13,7 @@ import Quiz from './components/Quiz.vue'
 import ResourceCard from './components/ResourceCard.vue'
 import WriteRecoveryLab from './components/WriteRecoveryLab.vue'
 import ZeroFailureLab from './components/ZeroFailureLab.vue'
+import LabsIndex from './components/LabsIndex.vue'
 
 export default {
   Layout,
@@ -26,6 +27,7 @@ export default {
     app.component('ResourceCard', ResourceCard)
     app.component('WriteRecoveryLab', WriteRecoveryLab)
     app.component('ZeroFailureLab', ZeroFailureLab)
+    app.component('LabsIndex', LabsIndex)
     app.component('Mermaid', defineAsyncComponent(() => import('vitepress-plugin-mermaid/Mermaid.vue')))
   }
 } satisfies Theme

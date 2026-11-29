@@ -45,14 +45,22 @@ html { scroll-behavior:smooth; } body { margin:0; font-family:var(--vp-font-fami
 .dark .next-article .shiki span { color:var(--shiki-dark, inherit) !important; background-color:transparent !important; }
 @media (max-width: 1100px) { .next-dropdown .next-dropdown-panel { position:static; min-width:0; margin:0 0 8px; box-shadow:none; } }
 
+/* Reading surfaces for generated diagrams and Markdown or HTML tables. */
+.next-article table { margin:1.5em 0; border-spacing:0; line-height:1.65; }
+.next-article th,.next-article td { padding:12px 14px; vertical-align:top; }
+.next-article thead th { background:var(--next-bg); color:var(--next-text); font-weight:700; text-align:left; }
+.next-article tbody tr:nth-child(even) > td { background:var(--next-bg); }
+.next-article .mermaid { margin:1.5em 0; padding:18px; border:1px solid var(--next-border); border-radius:8px; background:#fff; color:#27312e; }
+.next-article .mermaid svg { display:block; margin:0 auto; }
+
 /* Keep long URLs and wide formulas within the reading column on small screens. */
 .next-article { overflow-wrap:anywhere; }
 .next-article mjx-container[display="true"] { max-width:100%; overflow-x:auto; overflow-y:hidden; }
 @media (max-width: 600px) {
   .next-article div[class*="language-"][data-overflowing="true"] > pre { padding-bottom:35px; }
   .next-article div[class*="language-"][data-overflowing="true"]::after { content:'代码可左右滑动'; position:absolute; right:12px; bottom:9px; color:var(--next-muted); font:12px/1.2 system-ui,sans-serif; pointer-events:none; }
-  .next-article .mermaid { position:relative; padding-top:22px; }
-  .next-article .mermaid::before { content:'图表可左右滑动'; position:absolute; top:0; left:0; color:var(--next-muted); font:12px/1.4 system-ui,sans-serif; }
+  .next-article .mermaid { position:relative; padding:38px 14px 14px; }
+  .next-article .mermaid::before { content:'图表可左右滑动'; position:absolute; top:10px; left:14px; color:#52605a; font:12px/1.4 system-ui,sans-serif; }
   .next-article .mermaid svg { width:max(100%, var(--diagram-width, 560px)); max-width:none !important; }
 }
 

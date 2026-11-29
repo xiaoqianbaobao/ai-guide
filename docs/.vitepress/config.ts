@@ -69,6 +69,7 @@ export default defineConfig({
     siteTitle: '造与见',
     nav: [
       { text: '学习指南', link: '/guide/' },
+      { text: '互动实验', link: '/guide/labs' },
       { text: '序章', link: '/00-preface/' },
       { text: '产品与 FDE', link: '/10-product-fde/' },
       {
