@@ -88,7 +88,9 @@ let diagramObserver: MutationObserver | undefined
 let codeResizeObserver: ResizeObserver | undefined
 function updateCodeScrollability() {
   document.querySelectorAll<HTMLElement>('.next-article div[class*="language-"] > pre').forEach(pre => {
-    if (pre.scrollWidth > pre.clientWidth + 1) {
+    const overflowing = pre.scrollWidth > pre.clientWidth + 1
+    if (pre.parentElement) pre.parentElement.dataset.overflowing = String(overflowing)
+    if (overflowing) {
       pre.tabIndex = 0
       pre.setAttribute('aria-label', '代码块，可使用方向键水平滚动')
     } else {
