@@ -113,7 +113,7 @@ candidate: 开发任务 4/4；反例失败
 ## 延伸阅读与课程
 
 - [Anthropic：Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)：比较代码评分、模型评分和人工评分，并区分轨迹与最终结果。
-- [OpenAI：Evaluate agent workflows](https://developers.openai.com/api/docs/guides/agent-evals)：了解工作流评估与工具选择的检查方向。
+- [OpenAI：Evaluate agent workflows](https://developers.openai.com/api/docs/guides/agent-evals)：了解工作流评估与工具选择的检查方向。官方 [停用表](https://developers.openai.com/api/docs/deprecations)列明 Evals dashboard、API 和评估工作流 graders 计划于 2026-11-30 停止；运行平台相关步骤前请核对最新迁移指南。本篇本地测试不依赖该平台（2026-11-29 核验）。
 - [Hugging Face：Introduction to Agents](https://huggingface.co/learn/agents-course/en/unit1/introduction)：通过分单元课程与练习补 Agent 基础；外部课程可能更新，以页面为准。
 
 资料核验日期：2026-11-25。
