@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { attention } from '../utils/labs-math.mjs'
 
 // Fixed two-dimensional examples: Q, K and V are teaching inputs, not model outputs.
 const names = ['A', 'B', 'C']
@@ -8,16 +9,9 @@ const keys = [[1, 0], [0, 1], [1, 1]]
 const values = [[1, 0], [0, 1], [1, 1]]
 const current = ref(1)
 const causal = ref(true)
-const rows = computed(() => {
-  const scores = keys.map((key, i) => causal.value && i > current.value
-    ? null : (queries[current.value][0] * key[0] + queries[current.value][1] * key[1]) / Math.sqrt(2))
-  const allowed = scores.filter((score): score is number => score !== null)
-  const max = Math.max(...allowed)
-  const exp = scores.map(score => score === null ? 0 : Math.exp(score - max))
-  const total = exp.reduce((sum, value) => sum + value, 0)
-  return scores.map((score, i) => ({ name: names[i], score, weight: exp[i] / total, value: values[i] }))
-})
-const output = computed(() => [0, 1].map(i => rows.value.reduce((sum, row) => sum + row.weight * row.value[i], 0)))
+const calculation = computed(() => attention(queries[current.value], keys, values, current.value, causal.value))
+const rows = computed(() => calculation.value.scores.map((score, i) => ({ name: names[i], score, weight: calculation.value.weights[i], value: values[i] })))
+const output = computed(() => calculation.value.output)
 const fmt = (value: number) => value.toFixed(3)
 </script>
 

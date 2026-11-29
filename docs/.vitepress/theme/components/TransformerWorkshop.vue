@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { rotate2d, cacheProjectionCount, topKProbabilities, sampleIndex } from '../utils/labs-math.mjs'
 
 const chapters = ['位置与向量', '注意力遮罩', '层与残差', 'KV Cache', '采样']
 const chapter = ref(0)
@@ -8,37 +9,27 @@ const positionOn = ref(false)
 const words = ['小猫', '看到', '小猫']
 const embeddings = [[1, 0], [0, 1], [1, 0]]
 const rotated = computed(() => {
-  const [x, y] = embeddings[token.value]
   const angle = positionOn.value ? token.value * 0.6 : 0
-  return [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle)]
+  return rotate2d(embeddings[token.value], angle)
 })
 const layer = ref(1)
 const towerAngle = ref(0)
 const pulseVersion = ref(0)
 const contextLength = ref(8)
 const cacheOn = ref(true)
-const projections = computed(() => cacheOn.value ? contextLength.value : contextLength.value * (contextLength.value + 1) / 2)
+const projections = computed(() => cacheProjectionCount(contextLength.value, cacheOn.value))
 const visiblePositions = computed(() => [...Array.from({ length: Math.min(11, contextLength.value - 1) }, (_, i) => i + 1), contextLength.value])
 const hiddenPositions = computed(() => Math.max(0, contextLength.value - 12))
 const temperature = ref(1)
 const topK = ref(3)
 const candidates = ['睡觉', '奔跑', '发光']
 const logits = [1.2, 0.7, -0.3]
-const probabilities = computed(() => {
-  const selected = new Set(logits.map((_, i) => i).sort((a, b) => logits[b] - logits[a]).slice(0, topK.value))
-  const scaled = logits.map((x, i) => selected.has(i) ? x / temperature.value : -Infinity)
-  const max = Math.max(...scaled)
-  const weights = scaled.map(x => Math.exp(x - max))
-  const total = weights.reduce((a, b) => a + b, 0)
-  return weights.map(x => x / total)
-})
+const probabilities = computed(() => topKProbabilities(logits, temperature.value, topK.value))
 const sampled = ref('')
 watch([temperature, topK], () => { sampled.value = '' })
 function sample() {
-  const x = Math.random()
-  let sum = 0
-  const index = probabilities.value.findIndex(p => { sum += p; return x < sum })
-  sampled.value = candidates[index < 0 ? candidates.length - 1 : index]
+  const index = sampleIndex(probabilities.value, Math.random())
+  sampled.value = candidates[index]
 }
 const fmt = (n: number) => n.toFixed(3)
 </script>

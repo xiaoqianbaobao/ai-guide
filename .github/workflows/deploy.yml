@@ -54,6 +54,7 @@ jobs:
         npm run check:links
         npm run check:math
         npm run check:types
+        npm run check:labs
         npm run check:examples
 
     - name: Debug build output
