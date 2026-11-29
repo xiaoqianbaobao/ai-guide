@@ -23,6 +23,11 @@ class GradientTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             fit([1], [2], learning_rate=0)
 
+    def test_non_finite_learning_rate_is_rejected_even_without_steps(self):
+        for rate in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(rate=rate), self.assertRaises(ValueError):
+                fit([1], [2], learning_rate=rate, steps=0)
+
 
 if __name__ == "__main__":
     unittest.main()

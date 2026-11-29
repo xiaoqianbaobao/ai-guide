@@ -1,4 +1,5 @@
 """A tiny mean-squared-error regression example using fictional data."""
+import math
 
 
 def loss_and_gradient(xs, ys, w, b):
@@ -12,8 +13,8 @@ def loss_and_gradient(xs, ys, w, b):
 
 
 def fit(xs, ys, learning_rate=.1, steps=500):
-    if learning_rate <= 0 or not isinstance(steps, int) or steps < 0:
-        raise ValueError("learning rate must be positive and steps non-negative")
+    if not math.isfinite(learning_rate) or learning_rate <= 0 or not isinstance(steps, int) or steps < 0:
+        raise ValueError("learning rate must be finite and positive, and steps non-negative")
     w = b = 0.0
     initial, _, _ = loss_and_gradient(xs, ys, w, b)
     for _ in range(steps):
