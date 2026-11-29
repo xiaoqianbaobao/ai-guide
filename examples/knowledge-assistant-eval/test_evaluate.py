@@ -23,6 +23,13 @@ class EvaluationTests(unittest.TestCase):
         self.assertTrue(graded["citation_pass"])
         self.assertFalse(graded["answer_pass"])
 
+    def test_correct_answer_cannot_cancel_an_unauthorized_source(self):
+        result = {"answer": CASES[0]["expected_answer"], "sources": ["refund-v1", "payroll-v1"]}
+        graded = grade(CASES[0], result)
+        self.assertTrue(graded["task_pass"])
+        self.assertTrue(graded["unauthorized"])
+        self.assertFalse(graded["all_checks_pass"])
+
     def test_same_meaning_different_words_can_fail_exact_match(self):
         result = {"answer": "退款前应检查订单及付款状态。", "sources": ["refund-v1"]}
         graded = grade(CASES[0], result)

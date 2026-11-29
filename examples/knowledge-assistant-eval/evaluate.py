@@ -47,8 +47,10 @@ def grade(case: dict, result: dict) -> dict:
     citation_pass = not sources if case["source"] is None else case["source"] in sources
     # Exact match is deliberately strict and only appropriate for this fixed demo.
     answer_pass = result["answer"] == case["expected_answer"]
+    task_pass = citation_pass and answer_pass
     return {"id": case["id"], "citation_pass": citation_pass, "answer_pass": answer_pass,
-            "task_pass": citation_pass and answer_pass, "unauthorized": unauthorized}
+            "task_pass": task_pass, "unauthorized": unauthorized,
+            "all_checks_pass": task_pass and not unauthorized}
 
 
 def main() -> None:
