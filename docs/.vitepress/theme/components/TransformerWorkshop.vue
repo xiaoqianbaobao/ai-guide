@@ -18,6 +18,8 @@ const pulseVersion = ref(0)
 const contextLength = ref(8)
 const cacheOn = ref(true)
 const projections = computed(() => cacheOn.value ? contextLength.value : contextLength.value * (contextLength.value + 1) / 2)
+const visiblePositions = computed(() => [...Array.from({ length: Math.min(11, contextLength.value - 1) }, (_, i) => i + 1), contextLength.value])
+const hiddenPositions = computed(() => Math.max(0, contextLength.value - 12))
 const temperature = ref(1)
 const candidates = ['睡觉', '奔跑', '发光']
 const logits = [1.2, 0.7, -0.3]
@@ -71,8 +73,13 @@ const fmt = (n: number) => n.toFixed(3)
       <p>假设从空序列逐个处理 N 个 token：比较重复计算全部历史位置的投影次数，与复用已有 K/V 的次数。</p>
       <label class="control" for="workshop-length">序列长度：{{ contextLength }}</label><input id="workshop-length" v-model.number="contextLength" type="range" min="1" max="64" step="1">
       <label class="control"><input v-model="cacheOn" type="checkbox"> 复用历史 K/V</label>
+      <div class="cache-visual" aria-live="polite">
+        <strong>第 {{ contextLength }} 步：{{ cacheOn ? '复用历史，只投影当前位置' : '重新投影全部可见位置' }}</strong>
+        <div class="cache-grid"><template v-for="(position, index) in visiblePositions" :key="position"><span v-if="hiddenPositions && index === visiblePositions.length - 1" class="cache-ellipsis">… {{ hiddenPositions }} 项</span><span class="cache-cell" :class="{ current: position === contextLength, reused: cacheOn && position !== contextLength, recalculated: !cacheOn && position !== contextLength }"><b>{{ position }}</b><small>{{ position === contextLength ? '当前' : cacheOn ? '复用' : '重算' }}</small></span></template></div>
+        <p>本步投影 {{ cacheOn ? 1 : contextLength }} 个位置的 K/V；注意力仍需要读取可见的历史 K/V。</p>
+      </div>
       <div class="output" aria-live="polite"><span>示例中累计 K/V 位置投影次数</span><strong>{{ projections }}</strong></div>
-      <p class="note">本计数仅比较 K/V 投影：无缓存按 1 + … + N，有缓存按 N。它不是完整计算量、真实延迟或显存测量；缓存还会占用内存，注意力读取历史也有成本。</p>
+      <p class="note">每个位置的一组 K 和 V 作为一个计数单位。本例假设从空序列逐个处理：无缓存按 1 + … + N，有缓存按 N；图中省略中间位置时仍计入总数。它不是完整计算量、真实延迟或显存测量；实际系统会按层与头维护缓存，且通常还有预填充阶段。</p>
     </section>
     <section v-else class="panel">
       <p class="eyebrow">第五步 · 下一个 token</p><h2>温度如何改变采样分布？</h2>
@@ -91,6 +98,7 @@ const fmt = (n: number) => n.toFixed(3)
 </style>
 
 <style scoped>
+.cache-visual{margin:1rem 0;padding:1rem;background:var(--next-panel);border:1px solid var(--next-border);border-radius:8px}.cache-visual>strong{display:block;line-height:1.5}.cache-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(55px,1fr));gap:.45rem;margin:.8rem 0}.cache-cell{display:grid;gap:.15rem;text-align:center;padding:.5rem .25rem;border:1px solid var(--next-border);border-radius:6px;background:var(--next-bg)}.cache-cell small{font-size:.75rem}.cache-cell.current{border-color:var(--next-accent);color:var(--next-accent);font-weight:700}.cache-cell.recalculated{border-color:#b66e3c}.cache-ellipsis{align-self:center;text-align:center;font-size:.8rem;color:var(--next-muted)}.cache-visual p{margin:.5rem 0 0;font-size:.9rem;line-height:1.6;color:var(--next-muted)}
 .tower-stage{height:250px;display:grid;place-items:center;margin:1rem 0;background:var(--next-panel);border:1px solid var(--next-border);border-radius:8px;overflow:hidden;perspective:800px}
 .tower-scene{position:relative;width:150px;height:90px;transform-style:preserve-3d;transform:translateY(38px) rotateX(58deg) rotateZ(-30deg) rotateY(var(--tower-angle));transition:transform .2s ease}
 .tower-plate{position:absolute;inset:0;display:grid;place-items:center;border:2px solid var(--next-accent);border-radius:10px;background:var(--next-panel);color:var(--next-text);font-weight:700;opacity:.86;box-shadow:0 5px 12px #0002}
