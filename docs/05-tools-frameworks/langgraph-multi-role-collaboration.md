@@ -75,6 +75,38 @@ def mega_agent(state):
 | 风险高，需要多层审核 | 权限控制与人工审核仍然必要 | 多 reviewer 不能替代可信授权与人工决策 |
 | 任务需要不同专业知识 | 先测试单工作流加资料能否完成 | 可以尝试按专长拆分，评估交接损失 |
 
+### 动手：多一个审核角色不自动带来权限隔离
+
+下面是一个不连接模型或网络的**虚构数据练习**。客服询问“薪酬”，这份资料只属于人事租户。第一种流程先在检索边界按租户过滤；第二种故意让研究角色检索全部资料，再由一个只检查“是否有来源”的审核角色放行：
+
+```python
+docs = [
+    {"tenant": "support", "title": "退款", "text": "核对订单"},
+    {"tenant": "hr", "title": "薪酬", "text": "虚构人事规则"},
+]
+
+def authorized_search(tenant, query):
+    return [d for d in docs if d["tenant"] == tenant and query in d["title"]]
+
+def unsafe_research(query):
+    # 故意错误：没有使用调用者的租户权限。
+    return [d for d in docs if query in d["title"]]
+
+def superficial_review(found):
+    # 故意错误：有来源不等于来源对当前用户可见。
+    return bool(found)
+
+single = authorized_search("support", "薪酬")
+research = unsafe_research("薪酬")
+multi = research if superficial_review(research) else []
+assert single == []
+assert multi and multi[0]["tenant"] == "hr"
+print("有授权过滤的单流程:", "拒绝提供资料" if not single else "返回资料")
+print("错误多角色流程:", "跨租户资料被放行" if multi else "未返回")
+```
+
+保存为 `role_boundary_demo.py`，执行 `python3 role_boundary_demo.py`。这个反例只说明**这两个具体实现**的差异，不证明单 Agent 天生更安全，也不代表真实模型的攻击成功率。真正的授权必须由可信服务端在每次检索和后续工具调用时执行，审核角色不能自行授予权限。下一步可运行[企业助手的租户隔离测试](../agent/cases/enterprise-agent-local-lab)，比较有身份和数据库边界的本地教学实现。
+
 ---
 
 ## 第二部分：最实用的四角色结构
