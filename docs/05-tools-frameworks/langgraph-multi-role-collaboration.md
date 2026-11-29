@@ -149,7 +149,7 @@ print("跨租户查询:", denied["answer"])
 
 运行 `python3 offline_graph.py`，应看到“核对订单”和“资料不足”。这里把租户直接放在输入状态中只是为了演示，真实用户可以伪造这个字段；生产服务需要在图外认证调用者、从可信身份注入权限，并在每个数据访问边界执行授权。该图没有模型、真实数据库、检查点或并发控制，也不是多 Agent 性能比较。图的节点与连线可对照 [LangGraph 官方文档](https://docs.langchain.com/oss/python/langgraph/graph-api)核查，升级版本后需要重跑测试。
 
-仓库中也提供[同一示例与测试](https://github.com/xiaoqianbaobao/ai-guide/tree/main/examples/langgraph-offline)：安装上述可选依赖后，在该目录运行 `python3 -m unittest -v`。若未安装 LangGraph，测试会标记为跳过；跳过不代表图已经验证。
+仓库中也提供[同一示例与测试](https://github.com/xiaoqianbaobao/ai-guide/tree/main/examples/langgraph-offline)：可以在独立环境中执行 `pip install -r requirements.txt`，然后在该目录运行 `python3 -m unittest -v`。若未安装 LangGraph，测试会标记为跳过；跳过不代表图已经验证。网站的 GitHub Pages 构建配置了安装该版本并运行示例测试；是否实际通过仍应查看对应提交的构建结果。这个固定版本不锁定所有传递依赖，升级或安装失败时需重新核查。
 
 ---
 

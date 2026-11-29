@@ -1,0 +1,2 @@
+# Version verified by this tutorial; transitive dependencies are resolved by pip.
+langgraph==0.6.11
