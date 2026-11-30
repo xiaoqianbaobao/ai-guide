@@ -290,7 +290,7 @@ sequenceDiagram
 - Brown et al. (2020), *Language Models are Few-Shot Learners*  
   https://arxiv.org/abs/2005.14165
 - Hugging Face Transformers 文档，BERT  
-  https://huggingface.co/docs/transformers/v4.27.0/model_doc/bert
+  https://huggingface.co/docs/transformers/v4.27.0/en/model_doc/bert
 - transformers.run，Transformer 系列中文教程首页  
   https://transformers.run/
 
