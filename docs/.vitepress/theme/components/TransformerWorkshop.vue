@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import KVCacheScene from './KVCacheScene.vue'
 import { rotate2d, cacheProjectionCount, topKProbabilities, sampleIndex } from '../utils/labs-math.mjs'
 
 const chapters = ['位置与向量', '注意力遮罩', '层与残差', 'KV Cache', '采样']
@@ -78,6 +79,7 @@ const fmt = (n: number) => n.toFixed(3)
       <p>假设从空序列逐个处理 N 个 token：比较重复计算全部历史位置的投影次数，与复用已有 K/V 的次数。</p>
       <label class="control" for="workshop-length">序列长度：{{ contextLength }}</label><input id="workshop-length" v-model.number="contextLength" type="range" min="1" max="64" step="1">
       <label class="control"><input v-model="cacheOn" type="checkbox"> 复用历史 K/V</label>
+      <KVCacheScene :length="contextLength" :cache-on="cacheOn" />
       <div class="cache-visual" aria-live="polite">
         <strong>第 {{ contextLength }} 步：{{ cacheOn ? '复用历史，只投影当前位置' : '重新投影全部可见位置' }}</strong>
         <div class="cache-grid"><template v-for="(position, index) in visiblePositions" :key="position"><span v-if="hiddenPositions && index === visiblePositions.length - 1" class="cache-ellipsis">… {{ hiddenPositions }} 项</span><span class="cache-cell" :class="{ current: position === contextLength, reused: cacheOn && position !== contextLength, recalculated: !cacheOn && position !== contextLength }"><b>{{ position }}</b><small>{{ position === contextLength ? '当前' : cacheOn ? '复用' : '重算' }}</small></span></template></div>
