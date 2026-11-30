@@ -26,16 +26,18 @@ function render() {
   camera.aspect = width / 300
   camera.updateProjectionMatrix()
   const radians = angle.value * Math.PI / 180
-  camera.position.set(5.8 * Math.sin(radians), 3.5, 5.8 * Math.cos(radians))
+  // Keep all three positions within the horizontal field of view on narrow screens.
+  const distance = 5.8 * Math.max(1, .85 / camera.aspect)
+  camera.position.set(distance * Math.sin(radians), distance * .6, distance * Math.cos(radians))
   camera.lookAt(0, 0.6, 0)
   renderer.render(scene, camera)
 }
 function label(text: string, color: string) {
   const canvas = document.createElement('canvas')
-  canvas.width = 256; canvas.height = 96
+  canvas.width = 128; canvas.height = 64
   const ctx = canvas.getContext('2d')!
-  ctx.fillStyle = color; ctx.font = 'bold 48px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-  ctx.fillText(text, 128, 48)
+  ctx.fillStyle = color; ctx.font = 'bold 52px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+  ctx.fillText(text, 64, 32)
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthTest: false }))
   sprite.scale.set(1.1, .42, 1)
   return sprite
@@ -95,5 +97,5 @@ onBeforeUnmount(() => { disposed = true; observer?.disconnect(); disposeGroup();
 </template>
 
 <style scoped>
-.scene-shell{margin:1rem 0;padding:1rem;border:1px solid var(--next-border);border-radius:10px;background:var(--next-panel)}.scene-caption{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap}.scene-caption span,.explain{color:var(--next-muted);font-size:.875rem}.scene{height:300px;margin:.8rem 0;border-radius:8px;overflow:hidden;touch-action:pan-y;cursor:grab;background:#142823}.scene:active{cursor:grabbing}.scene :deep(canvas){display:block;width:100%;height:300px}.angle{display:flex;align-items:center;gap:.75rem;font-size:.875rem}.angle input{flex:1;min-width:0;accent-color:var(--next-accent)}.weights{display:flex;gap:.5rem;flex-wrap:wrap}.weights span{padding:.35rem .55rem;border-radius:5px;background:var(--next-bg);font-size:.875rem}.fallback{padding:1rem;background:var(--next-bg);border-radius:6px}
+.scene-shell{margin:1rem 0;padding:1rem;border:1px solid var(--next-border);border-radius:10px;background:var(--next-panel)}.scene-caption{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap}.scene-caption span,.explain{color:var(--next-muted);font-size:.875rem}.scene{height:300px;margin:.8rem 0;border-radius:8px;overflow:hidden;touch-action:pan-y;cursor:grab;background:#142823}.scene:active{cursor:grabbing}.scene :deep(canvas){display:block;width:100%;height:300px}.angle{display:flex;align-items:center;gap:.75rem;font-size:.875rem}.angle input{flex:1;min-width:0;accent-color:var(--next-accent)}.weights{display:flex;gap:.5rem;flex-wrap:wrap}.weights span{padding:.35rem .55rem;border-radius:5px;background:var(--next-bg);font-size:.875rem}.fallback{padding:1rem;background:var(--next-bg);border-radius:6px}@media(max-width:500px){.scene-shell{padding:.6rem}}
 </style>
