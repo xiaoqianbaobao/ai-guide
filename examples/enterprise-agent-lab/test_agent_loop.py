@@ -114,6 +114,37 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(result["status"], "stale_evidence")
         self.assertNotIn("最终结论", result["answer"])
 
+    def test_later_current_lookup_cannot_hide_earlier_stale_version(self):
+        service = self.service
+        class UpdatedProvider(FakeProvider):
+            def respond(self, history):
+                if len(self.histories) == 1:
+                    service.change_document(IDENTITIES['demo-support-reviewer'], 'refund-v1', 1,
+                                            text='退款申请需要核对新规则。')
+                return super().respond(history)
+        provider = UpdatedProvider([[call()], [call(call_id='call-2')], [message('最终结论')]])
+        result = run_agent(service, self.identity, '退款', provider)
+        self.assertEqual(result['status'], 'stale_evidence')
+        self.assertNotIn('最终结论', result['answer'])
+        self.assertEqual(json.loads(provider.histories[1][-1]['output'])['source_versions'][0]['revision'], 1)
+        self.assertEqual(json.loads(provider.histories[2][-1]['output'])['source_versions'][0]['revision'], 2)
+
+    def test_restoring_original_content_does_not_restore_old_revision(self):
+        service = self.service
+        original = service.get_document(IDENTITIES['demo-support-reviewer'], 'refund-v1')['text']
+        class RestoredProvider(FakeProvider):
+            def respond(self, history):
+                if self.histories:
+                    reviewer = IDENTITIES['demo-support-reviewer']
+                    service.change_document(reviewer, 'refund-v1', 1, text='退款申请需要核对新规则。')
+                    service.change_document(reviewer, 'refund-v1', 2, text=original)
+                return super().respond(history)
+        provider = RestoredProvider([[call()], [message('根据原始资料回答')]])
+        result = run_agent(service, self.identity, '退款', provider)
+        self.assertEqual(service.get_document(IDENTITIES['demo-support-reviewer'], 'refund-v1')['revision'], 3)
+        self.assertEqual(result['status'], 'stale_evidence')
+        self.assertNotIn('根据原始资料', result['answer'])
+
     def test_multiple_calls_and_invalid_arguments_are_rejected(self):
         for response in [[call(), call(call_id="call-2")], [{**call(), "arguments": "not-json"}]]:
             with self.subTest(response=response), self.assertRaises(AgentError):
