@@ -81,6 +81,20 @@ npm run check:examples
 
 分页、链接和公式检查需要先运行 `npm run build`。示例测试在各自目录中独立运行；跳过的可选测试不代表真实模型 API 或生产环境已经验证。
 
+Mermaid 浏览器检查需要 Node.js 22+、已构建的站点和本机 Chrome。分别在两个终端启动预览和临时浏览器（`CHROME_BIN` 指向 Chrome 可执行文件）：
+
+```bash
+audit_dir="$(mktemp -d)"
+ln -s "$PWD/dist" "$audit_dir/ai-guide"
+python3 -m http.server 18937 --bind 127.0.0.1 --directory "$audit_dir"
+```
+
+```bash
+"$CHROME_BIN" --headless --remote-debugging-address=127.0.0.1 --remote-debugging-port=18938 --user-data-dir=/tmp/ai-guide-mermaid-chrome about:blank
+```
+
+然后在项目根目录执行 `npm run check:mermaid-browser`。脚本使用 390px 手机视口逐页检查 Mermaid 数量、渲染错误与页面横向溢出；它不能代替人工检查图内文字是否易读。若端口或站点地址不同，可设置 `CHROME_DEBUG_URL` 和以 `/` 结尾的 `MERMAID_SITE_URL`。检查完成后关闭临时浏览器；不要将 Chrome 调试端口暴露到公网。
+
 ## 部署方式
 
 - 服务器站点通过版本目录部署，发布前运行检查并保留可回滚版本
