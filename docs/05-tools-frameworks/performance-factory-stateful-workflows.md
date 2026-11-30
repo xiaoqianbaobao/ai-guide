@@ -62,6 +62,43 @@ self.state = next_state
 
 示例的 `seen_events` 只在进程内去重，进程退出就丢失。生产实现需要持久化事件和状态，使用事务或可靠消息机制处理并发、重复投递、顺序颠倒与崩溃恢复；外部副作用仍要结合目标系统的幂等与对账能力。参考 [工单审批、幂等与恢复](../agent/cases/ticket-approval-and-retry)。
 
+### 动手补上持久化和版本冲突
+
+想象告警任务已经进入“等待审查”。消息系统超时后重发了同一条 `diagnosis_ready`；与此同时，两个工作者可能都拿着任务的旧版本继续操作。如果只把状态写进数据库，却把去重记录保留在内存，重启后就无法识别旧消息。如果先写事件、再单独写状态，第二步失败时，又会出现“消息已处理，状态却没推进”。
+
+在已有目录中运行第二个离线练习，依然只需要 Python 3.10+：
+
+```bash
+cd examples/regression-workflow
+python3 durable_workflow.py
+python3 -m unittest -v
+```
+
+示例在临时目录创建 SQLite 文件；程序结束后自动清理。预期输出包括 `重新打开数据库后: ('awaiting_review', 1)`、`重复事件产生新变更: False` 和 `旧版本被拒绝，请重新读取任务`。测试还启动新进程读取已提交的记录、让两个线程竞争同一版本，并用数据库触发器注入写入失败，检查事件记录和状态更新是否一起回滚。
+
+关键逻辑可以概括为：
+
+```python
+db.execute('BEGIN IMMEDIATE')             # 启动写事务
+old = lookup_event(task_id, event_id)     # 实际示例直接使用 SQL
+if old is not None:
+    require_same_kind(old, kind)           # 同一 ID 不能换成另一种事件
+    return_duplicate_without_change()
+state, version = read_task(task_id)
+if version != expected_version:
+    raise VersionConflict()               # 拿旧状态工作的执行者先重新读取
+next_state = require_valid_transition(state, kind)
+insert_event(task_id, event_id, kind)
+update_task(task_id, next_state, version + 1)
+db.commit()                               # 两张表的变化一起提交
+```
+
+上面是便于阅读的**伪代码**，实际可运行版本见 [durable_workflow.py](https://github.com/xiaoqianbaobao/ai-guide/blob/main/examples/regression-workflow/durable_workflow.py)。去重检查先于版本检查：同一任务的同一事件已成功处理时，重投递可以直接返回“无新变更”，即使投递方携带的是旧版本；不同事件仍须检查当前版本。事件 ID 在这里按任务隔离，只绑定事件类型，真实业务还应绑定来源、载荷摘要、租户和保留期限。
+
+SQLite 的 `BEGIN IMMEDIATE` 会立即尝试开始写事务；已有其他写事务时可能遇到 `SQLITE_BUSY`，不能把它误当成业务版本冲突。示例设置了短暂等待，但没有实现生产级重试和退避。具体语义见 [SQLite 事务文档](https://www.sqlite.org/lang_transaction.html)。
+
+这项练习只在同一个本地数据库里原子记录事件和状态，**没有**实现可信事件来源、审批人与补丁版本绑定、任务租约、消息队列确认，或外部系统写入的原子性。若数据库提交后调用工单服务时连接断开，结果仍可能未知；需要另行使用稳定操作 ID、下游幂等与对账，不能宣称“整个业务只执行一次”。测试中两个线程共享本机数据库，也不等于验证过分布式部署、掉电恢复或真实审批安全。
+
 ## 5. 评估调查和交接，要分开看
 
 原文介绍，OpenAI 使用历史事故回放测试调查过程，并避免让测试者看到事故复盘或先前运行结果等可能泄露答案的信息；它还单独评估任务摘要能否让不熟悉系统的工程师理解证据与下一步。这里有两个可迁移的问题：
@@ -85,5 +122,6 @@ self.state = next_state
 
 - [OpenAI：How OpenAI’s Performance Factory keeps ChatGPT fast](https://openai.com/index/how-openai-performance-factory-keeps-chatgpt-fast/)（2026-11-19）：系统组成、性能回归工作流、历史回放和人工审查。
 - [Anthropic：Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)：Agent 任务、轨迹、评分与多次试验的评估方法。
+- [SQLite：Transaction](https://www.sqlite.org/lang_transaction.html)：写事务、锁竞争与回滚语义。
 
-资料核验日期：2026-11-25。
+资料核验日期：2026-11-30。
