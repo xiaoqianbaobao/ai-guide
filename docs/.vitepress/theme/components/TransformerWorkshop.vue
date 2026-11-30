@@ -76,7 +76,8 @@ const fmt = (n: number) => n.toFixed(3)
     </section>
     <section v-else-if="chapter === 3" class="panel">
       <p class="eyebrow">第四步 · 推理缓存</p><h2>为什么要保存已经算过的 K、V？</h2>
-      <p>假设从空序列逐个处理 N 个 token：比较重复计算全部历史位置的投影次数，与复用已有 K/V 的次数。</p>
+      <p>生成下一个 token 时，模型需要用当前查询 Q 与各位置的 K 计算注意力权重，再用权重汇总对应的 V。K 可以理解成供匹配的索引，V 是被汇总的信息；两者都是向量，不是数据库里的键值对。</p>
+      <p>试着先把长度设为 8，再关闭并打开“复用历史 K/V”：不复用时，8 个位置的 K/V 都重新投影；复用时，前 7 个位置读取已保存的结果，只为第 8 个位置计算新 K/V。这里假设从空序列开始逐个处理 token。</p>
       <label class="control" for="workshop-length">序列长度：{{ contextLength }}</label><input id="workshop-length" v-model.number="contextLength" type="range" min="1" max="64" step="1">
       <label class="control"><input v-model="cacheOn" type="checkbox"> 复用历史 K/V</label>
       <KVCacheScene :length="contextLength" :cache-on="cacheOn" />

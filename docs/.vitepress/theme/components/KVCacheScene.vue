@@ -5,7 +5,12 @@ const props = defineProps<{ length: number; cacheOn: boolean }>()
 const host = ref<HTMLDivElement | null>(null)
 const angle = ref(22)
 const failed = ref(false)
-const positions = computed(() => props.length <= 6 ? Array.from({ length: props.length }, (_, i) => i + 1) : [1, 2, 3, 4, 5, props.length])
+const compact = ref(false)
+const positions = computed(() => {
+  const limit = compact.value ? 3 : 6
+  return props.length <= limit ? Array.from({ length: props.length }, (_, i) => i + 1) : [...Array.from({ length: limit - 1 }, (_, i) => i + 1), props.length]
+})
+const omitted = computed(() => props.length - positions.value.length)
 let disposed = false
 let renderer: any, scene: any, camera: any, group: any, THREE: any, observer: ResizeObserver | undefined
 let pointerX: number | null = null
@@ -28,16 +33,17 @@ function render() {
   camera.aspect = width / 260
   camera.updateProjectionMatrix()
   const radians = angle.value * Math.PI / 180
-  const distance = 8 * Math.max(1, 1.35 / camera.aspect)
+  const span = (positions.value.length - 1) * .9 + 1.2
+  const distance = Math.max(6, span * .7 / (Math.tan(20 * Math.PI / 180) * camera.aspect))
   camera.position.set(distance * Math.sin(radians), distance * .5, distance * Math.cos(radians))
   camera.lookAt(0, 0.15, 0)
   renderer.render(scene, camera)
 }
 function label(text: string, color: string, size = .8) {
   const canvas = document.createElement('canvas')
-  canvas.width = 256; canvas.height = 96
+  canvas.width = 128; canvas.height = 64
   const ctx = canvas.getContext('2d')!
-  ctx.fillStyle = color; ctx.font = 'bold 48px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 128, 48)
+  ctx.fillStyle = color; ctx.font = 'bold 52px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 64, 32)
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthTest: false }))
   sprite.scale.set(size, size * .375, 1)
   return sprite
@@ -63,7 +69,7 @@ function redraw() {
 function dragStart(event: PointerEvent) { pointerX = event.clientX; (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId) }
 function dragMove(event: PointerEvent) { if (pointerX === null) return; angle.value = Math.max(-60, Math.min(60, angle.value + (event.clientX - pointerX) * .5)); pointerX = event.clientX }
 function dragEnd() { pointerX = null }
-watch(() => [props.length, props.cacheOn], redraw)
+watch(() => [props.length, props.cacheOn, compact.value], redraw)
 watch(angle, render)
 onMounted(async () => {
   try {
@@ -75,7 +81,7 @@ onMounted(async () => {
     scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(40, 1, .1, 100)
     scene.add(new THREE.HemisphereLight('#ffffff', '#365b4a', 2.2))
     const grid = new THREE.GridHelper(8, 16, '#447563', '#284b3f'); grid.position.y = -1.15; scene.add(grid)
-    observer = new ResizeObserver(render); observer.observe(host.value); redraw()
+    observer = new ResizeObserver(() => { compact.value = (host.value?.clientWidth ?? 0) < 300; render() }); observer.observe(host.value); redraw()
   } catch { failed.value = true }
 })
 onBeforeUnmount(() => { disposed = true; observer?.disconnect(); disposeGroup(); scene?.traverse((item: any) => { item.geometry?.dispose(); item.material?.dispose() }); renderer?.dispose(); renderer?.domElement.remove() })
@@ -87,7 +93,7 @@ onBeforeUnmount(() => { disposed = true; observer?.disconnect(); disposeGroup();
     <div v-if="!failed" ref="host" class="scene" aria-hidden="true" @pointerdown="dragStart" @pointermove="dragMove" @pointerup="dragEnd" @pointercancel="dragEnd"></div>
     <p v-else class="fallback">当前设备无法显示 3D 场景，请看下方位置状态和计算结果。</p>
     <label v-if="!failed" class="angle" for="cache-angle">观察角度 <input id="cache-angle" v-model.number="angle" type="range" min="-60" max="60" step="1"> {{ Math.round(angle) }}°</label>
-    <p class="explain" aria-live="polite">金色：当前位置的 K/V；{{ cacheOn ? '绿色：读取并复用历史 K/V' : '橙色：历史 K/V 需要重新计算' }}。{{ length > 6 ? `画面省略了 ${length - 6} 个中间位置；下方计数仍包含所有位置。` : '' }}</p>
+    <p class="explain" aria-live="polite">金色：当前位置的 K/V；{{ cacheOn ? '绿色：读取并复用历史 K/V' : '橙色：历史 K/V 需要重新计算' }}。{{ omitted ? `画面省略了 ${omitted} 个中间位置；下方计数仍包含所有位置。` : '' }}</p>
     <p class="explain">切换上方“复用历史 K/V”，观察历史卡片如何变化。方块只表示状态，不代表真实张量大小或计算耗时。</p>
   </div>
 </template>
