@@ -150,6 +150,29 @@ python3 -m unittest \
 
 示例的修订号和审批清除依赖所有修改都经过这个服务；有权限直接改数据库的人仍可能绕过它。生产系统应限制数据库写权限，并将状态变更、版本和审计记录纳入同一可信事务。
 
+### 审批与修改同时发生
+
+审核人读取版本 A 后，创建者同时把草稿改成 B：旧的批准可能恰好在修改前或修改后到达。这个教学服务用同一个 SQLite 写事务保护两种操作，因此有两条允许的顺序：
+
+| 谁先完成 | 另一个操作 | 最终能否提交 B |
+| --- | --- | --- |
+| 批准 A | 修改成功，清除 A 的批准 | 不能；B 需要重新审核 |
+| 修改为 B | 批准 A 返回 409，版本已过期 | 不能；B 需要重新审核 |
+
+运行真实本地 HTTP 路径的竞争测试：
+
+```bash
+cd examples/enterprise-agent-lab
+python3 -m unittest \
+  test_server.ApiTests.test_approval_racing_with_edit_cannot_authorize_edited_draft \
+  test_server.ApiTests.test_edit_invalidates_approval_even_if_text_is_restored \
+  test_server.ApiTests.test_reviewed_version_cannot_approve_changed_draft -v
+```
+
+第一项用两个线程同时发起请求，检查修改后的草稿没有有效批准、提交被拒绝且没有创建工单；后两项分别覆盖旧批准失效和审核期间草稿变化。并发测试的单次运行只会出现其中一种调度顺序，不证明两种顺序都会在每次运行出现。演示身份不是真实认证，SQLite 的锁和事务也不能直接替代跨服务的审批与发送协议。
+
+这个实验与[长任务状态和事件持久化练习](../../05-tools-frameworks/performance-factory-stateful-workflows)是两份独立示例：前者检查草稿审批，后者检查任务状态和事件去重，目前没有共享数据库或接成一个端到端工作流。把它们集成时，需要在可信事务中关联任务、审批版本和外部操作意图，并处理跨服务恢复。
+
 ### 过期与重试为什么需要分开处理
 
 一次批准只允许在有效期内首次提交。服务端在本地事务内检查版本与到期时间；撤销使用同一数据库的写事务，避免撤销与首次提交同时成功。若提交先完成，撤销会返回 409：**撤销审批不会撤回已经创建的工单**，后者需要另行设计业务补偿。

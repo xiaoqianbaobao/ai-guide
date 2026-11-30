@@ -199,6 +199,39 @@ class ApiTests(unittest.TestCase):
         with ThreadPoolExecutor(max_workers=2) as pool:
             self.assertEqual(sorted(pool.map(lambda text: update('demo-support', text), ['修改一', '修改二'])), [200, 409])
 
+    def test_approval_racing_with_edit_cannot_authorize_edited_draft(self):
+        _, draft = self.request('/api/drafts', 'demo-support', {'text': '审核时的原稿'})
+        draft_id = draft['draft_id']
+        _, reviewed = self.request('/api/drafts/' + draft_id, 'demo-support-reviewer')
+        version = reviewed['version']
+        barrier = threading.Barrier(2)
+
+        def approve():
+            barrier.wait(timeout=3)
+            return self.request('/api/approve', 'demo-support-reviewer',
+                                {'draft_id': draft_id, 'reviewed_version': version})[0]
+
+        def edit():
+            barrier.wait(timeout=3)
+            return self.request('/api/draft-update', 'demo-support',
+                                {'draft_id': draft_id, 'expected_version': version, 'text': '修改后的草稿'})[0]
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            approved = pool.submit(approve)
+            edited = pool.submit(edit)
+            approval_status, edit_status = approved.result(), edited.result()
+        # Approve-first is invalidated by the edit; edit-first rejects stale approval.
+        self.assertIn(approval_status, (200, 409))
+        self.assertEqual(edit_status, 200)
+        status, current = self.request('/api/drafts/' + draft_id, 'demo-support-reviewer')
+        self.assertEqual(status, 200)
+        self.assertEqual(current['text'], '修改后的草稿')
+        self.assertIsNone(current['approved_by'])
+        self.assertEqual(self.request('/api/submit', 'demo-support',
+                                      {'draft_id': draft_id, 'operation_id': 'race-op'})[0], 403)
+        with closing(sqlite3.connect(self.db_path)) as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM tickets').fetchone()[0], 0)
+
     def test_previous_draft_bound_approval_requires_reapproval(self):
         _, draft = self.request('/api/drafts', 'demo-support', {'text': '旧版本审批'})
         payload = json.dumps(['support', draft['draft_id'], 'alice', '旧版本审批'],
