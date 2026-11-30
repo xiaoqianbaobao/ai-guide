@@ -15,7 +15,8 @@
     "check:labs": "node --test scripts/test-labs-math.mjs",
     "check:navigation-unit": "node scripts/check-navigation-unit.mjs",
     "check:examples": "python3 scripts/check-examples.py",
-    "check:mermaid-browser": "node scripts/check-mermaid-browser.mjs"
+    "check:mermaid-browser": "node scripts/check-mermaid-browser.mjs",
+    "check:reading-browser": "node scripts/check-reading-browser.mjs"
   },
   "dependencies": {
     "gray-matter": "^4.0.3",

@@ -93,7 +93,7 @@ python3 -m http.server 18937 --bind 127.0.0.1 --directory "$audit_dir"
 "$CHROME_BIN" --headless --remote-debugging-address=127.0.0.1 --remote-debugging-port=18938 --user-data-dir=/tmp/ai-guide-mermaid-chrome about:blank
 ```
 
-然后在项目根目录执行 `npm run check:mermaid-browser`。脚本使用 390px 手机视口逐页检查 Mermaid 数量、渲染错误与页面横向溢出；它不能代替人工检查图内文字是否易读。若端口或站点地址不同，可设置 `CHROME_DEBUG_URL` 和以 `/` 结尾的 `MERMAID_SITE_URL`。检查完成后关闭临时浏览器；不要将 Chrome 调试端口暴露到公网。
+然后在项目根目录执行 `npm run check:mermaid-browser` 和 `npm run check:reading-browser`。前者使用 390px 手机视口逐页检查 Mermaid 数量、渲染错误与页面横向溢出；后者以 320px 视口检查内容页溢出、代码行号对齐及横向滚动区域能否聚焦。这些检查不能代替人工检查图内文字、语法高亮、复制功能或表格内容是否易读。若端口或站点地址不同，可设置 `CHROME_DEBUG_URL` 和以 `/` 结尾的 `MERMAID_SITE_URL` / `READING_SITE_URL`。检查完成后关闭临时浏览器；不要将 Chrome 调试端口暴露到公网。
 
 ## 部署方式
 
