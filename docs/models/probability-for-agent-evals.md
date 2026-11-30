@@ -107,7 +107,7 @@ print(round(binomial_probability(20, 0, 0.05), 3))  # 0.358
 ## 延伸阅读
 
 - [Penn State：Binomial Distribution](https://online.stat.psu.edu/stat414/Lesson10)：二项模型的条件与计算。
-- [NIST：Estimating Instrument Performance](https://nvlpubs.nist.gov/nistpubs/TechnicalNotes/NIST.TN.2119.pdf)：比例估计、Wilson 区间与其适用假设。
+- [NIST：Estimating Instrument Performance](https://www.nist.gov/publications/estimating-instrument-performance-confidence-intervals-and-confidence-bounds)：比例估计、置信区间与其适用假设；文献页提供原报告入口。
 - [Anthropic：Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)：试验隔离、多次运行和评分器设计。
 
-资料核验日期：2026-11-25。
+资料核验日期：2026-11-30。
