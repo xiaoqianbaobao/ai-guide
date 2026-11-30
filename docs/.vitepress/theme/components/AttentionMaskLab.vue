@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { attention } from '../utils/labs-math.mjs'
+import AttentionScene from './AttentionScene.vue'
 
 // Fixed two-dimensional examples: Q, K and V are teaching inputs, not model outputs.
 const names = ['A', 'B', 'C']
@@ -21,6 +22,7 @@ const fmt = (value: number) => value.toFixed(3)
     <p>固定三个位置及其二维 Q、K、V。选择当前查询位置，再切换遮罩，观察分数、权重和加权结果。</p>
     <fieldset class="selection"><legend>当前查询位置</legend><label v-for="(name, index) in names" :key="name"><input v-model.number="current" type="radio" :value="index"> {{ name }}</label></fieldset>
     <label class="toggle"><input v-model="causal" type="checkbox"> 启用因果遮罩：不读取当前位置之后的 K / V</label>
+    <AttentionScene :current="current" :weights="calculation.weights" :blocked="calculation.scores.map(score => score === null)" />
     <div class="lab-table-wrap" role="region" aria-label="注意力计算结果，可左右滚动" tabindex="0">
       <table><thead><tr><th scope="col">位置</th><th scope="col">K</th><th scope="col">V</th><th scope="col">缩放分数</th><th scope="col">权重</th></tr></thead><tbody><tr v-for="row in rows" :key="row.name"><th scope="row">{{ row.name }}</th><td>[{{ keys[names.indexOf(row.name)].join(', ') }}]</td><td>[{{ row.value.join(', ') }}]</td><td>{{ row.score === null ? '屏蔽' : fmt(row.score) }}</td><td>{{ fmt(row.weight) }}</td></tr></tbody></table>
     </div>
