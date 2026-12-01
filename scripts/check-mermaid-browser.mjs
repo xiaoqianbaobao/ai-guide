@@ -52,11 +52,11 @@ try {
     let result
     for (let attempt = 0; attempt < 30; attempt++) {
       await delay(400)
-      const evaluation = await call('Runtime.evaluate', { returnByValue: true, expression: `(() => ({url:location.href,ready:document.readyState,containers:document.querySelectorAll('.next-article .mermaid').length,svg:document.querySelectorAll('.next-article .mermaid svg').length,errors:[...document.querySelectorAll('.next-article .mermaid')].filter(x=>/syntax error|error rendering|parse error/i.test(x.textContent)).length,overflow:document.documentElement.scrollWidth>innerWidth}))()` })
+      const evaluation = await call('Runtime.evaluate', { returnByValue: true, expression: `(() => {const diagrams=[...document.querySelectorAll('.next-article .mermaid')];return {url:location.href,ready:document.readyState,containers:diagrams.length,svg:document.querySelectorAll('.next-article .mermaid svg').length,annotated:diagrams.filter(x=>x.hasAttribute('data-overflowing')).length,scrollErrors:diagrams.filter(x=>{const overflow=x.scrollWidth>x.clientWidth+1;return x.dataset.overflowing!==String(overflow)||(overflow&&(x.tabIndex!==0||x.getAttribute('role')!=='region'||!x.getAttribute('aria-label')))||(!overflow&&x.hasAttribute('tabindex'))}).length,errors:diagrams.filter(x=>/syntax error|error rendering|parse error/i.test(x.textContent)).length,overflow:document.documentElement.scrollWidth>innerWidth}})()` })
       result = evaluation.result?.value
-      if (result?.url === url && result.ready === 'complete' && (result.svg >= count || result.errors)) break
+      if (result?.url === url && result.ready === 'complete' && ((result.svg >= count && result.annotated >= count && !result.scrollErrors) || result.errors)) break
     }
-    const ok = result?.url === url && result.containers === count && result.svg === count && !result.errors && !result.overflow
+    const ok = result?.url === url && result.containers === count && result.svg === count && result.annotated === count && !result.scrollErrors && !result.errors && !result.overflow
     graphs += result?.svg || 0
     if (!ok) failures.push({ route, expected: count, result })
     console.log(`${ok ? '✓' : '✗'} ${route}：${result?.svg ?? 0}/${count}`)

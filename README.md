@@ -93,7 +93,7 @@ python3 -m http.server 18937 --bind 127.0.0.1 --directory "$audit_dir"
 "$CHROME_BIN" --headless --remote-debugging-address=127.0.0.1 --remote-debugging-port=18938 --user-data-dir=/tmp/ai-guide-mermaid-chrome about:blank
 ```
 
-然后在项目根目录执行 `npm run check:mermaid-browser` 和 `npm run check:reading-browser`。前者使用 390px 手机视口逐页检查 Mermaid 数量、渲染错误与页面横向溢出；后者以 320px 视口检查内容页溢出、代码行号对齐及横向滚动区域能否聚焦。这些检查不能代替人工检查图内文字、语法高亮、复制功能或表格内容是否易读。若端口或站点地址不同，可设置 `CHROME_DEBUG_URL` 和以 `/` 结尾的 `MERMAID_SITE_URL` / `READING_SITE_URL`。检查完成后关闭临时浏览器；不要将 Chrome 调试端口暴露到公网。
+然后在项目根目录执行 `npm run check:mermaid-browser` 和 `npm run check:reading-browser`。前者使用 390px 手机视口逐页检查 Mermaid 数量、渲染错误、页面横向溢出及图表滚动区域的焦点标记；后者以 320px 视口检查内容页溢出、代码行号对齐及横向滚动区域能否聚焦。这些检查不能代替人工检查图内文字、语法高亮、复制功能或表格内容是否易读。若端口或站点地址不同，可设置 `CHROME_DEBUG_URL` 和以 `/` 结尾的 `MERMAID_SITE_URL` / `READING_SITE_URL`。检查完成后关闭临时浏览器；不要将 Chrome 调试端口暴露到公网。
 
 同一环境下可执行 `npm run check:copy-browser`，抽查四种代码块的复制内容、降级逻辑和失败提示。脚本拦截浏览器剪贴板接口，不读取或修改系统剪贴板，因此不验证操作系统剪贴板及所有浏览器的实际行为。VitePress 渲染时省略代码围栏结束前的最后一个换行，检查会保留并比较正文中的其他换行与缩进。
 

@@ -90,7 +90,7 @@ async function copyCode(event: MouseEvent) {
 }
 function scrollContentWithKeyboard(event: KeyboardEvent) {
   const target = event.target instanceof HTMLElement ? event.target : null
-  if (!target?.matches('div[class*="language-"] > pre[tabindex="0"], table[tabindex="0"]')) return
+  if (!target?.matches('div[class*="language-"] > pre[tabindex="0"], table[tabindex="0"], .mermaid[tabindex="0"]')) return
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
   target.scrollLeft += event.key === 'ArrowRight' ? 48 : -48
   event.preventDefault()
@@ -133,11 +133,23 @@ function updateDiagramWidths() {
     if (width > 0) svg.style.setProperty('--diagram-width', `${Math.ceil(width)}px`)
     const container = svg.closest<HTMLElement>('.mermaid')
     if (container) {
-      container.tabIndex = 0
-      container.setAttribute('role', 'region')
-      container.setAttribute('aria-label', '图表，可左右滚动')
+      const overflowing = container.scrollWidth > container.clientWidth + 1
+      container.dataset.overflowing = String(overflowing)
+      if (overflowing) {
+        container.tabIndex = 0
+        container.setAttribute('role', 'region')
+        container.setAttribute('aria-label', '图表，可使用方向键水平滚动')
+      } else {
+        container.removeAttribute('tabindex')
+        container.removeAttribute('role')
+        container.removeAttribute('aria-label')
+      }
     }
   })
+}
+function updateReadingLayout() {
+  updateCodeScrollability()
+  updateDiagramWidths()
 }
 async function updateHeadings() {
   await nextTick()
@@ -149,7 +161,7 @@ async function updateHeadings() {
     diagramObserver.observe(article, { childList: true, subtree: true })
     updateDiagramWidths()
     if (typeof ResizeObserver !== 'undefined') {
-      codeResizeObserver = new ResizeObserver(updateCodeScrollability)
+      codeResizeObserver = new ResizeObserver(updateReadingLayout)
       codeResizeObserver.observe(article)
     }
     updateCodeScrollability()
@@ -163,8 +175,8 @@ async function updateHeadings() {
     .map(heading => ({ id: heading.id, title: heading.textContent?.replace(/^#\s*/, '').trim() || '', level: Number(heading.tagName.slice(1)) }))
     .filter(heading => heading.title)
 }
-onMounted(() => { appearanceReady.value = true; void updateHeadings(); window.addEventListener('keydown', handleShortcut); window.addEventListener('resize', updateCodeScrollability); document.addEventListener('pointerdown', handleOutsideClick) })
-onBeforeUnmount(() => { diagramObserver?.disconnect(); codeResizeObserver?.disconnect(); window.removeEventListener('keydown', handleShortcut); window.removeEventListener('resize', updateCodeScrollability); document.removeEventListener('pointerdown', handleOutsideClick) })
+onMounted(() => { appearanceReady.value = true; void updateHeadings(); window.addEventListener('keydown', handleShortcut); window.addEventListener('resize', updateReadingLayout); document.addEventListener('pointerdown', handleOutsideClick) })
+onBeforeUnmount(() => { diagramObserver?.disconnect(); codeResizeObserver?.disconnect(); window.removeEventListener('keydown', handleShortcut); window.removeEventListener('resize', updateReadingLayout); document.removeEventListener('pointerdown', handleOutsideClick) })
 const home = computed(() => frontmatter.value.layout === 'home')
 const sidebar = computed(() => (theme.value.sidebar ?? {}) as LessonSidebar)
 const group = computed(() => {

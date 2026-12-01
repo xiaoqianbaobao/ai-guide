@@ -35,6 +35,7 @@ html { scroll-behavior:smooth; } body { margin:0; font-family:var(--vp-font-fami
 .next-article div[class*="language-"] > pre { margin:0 0 0 3em; padding:52px 20px 16px 1em; overflow-x:auto; border-radius:0; background:transparent !important; color:inherit !important; font:14px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; tab-size:2; }
 .next-article div[class*="language-"] > pre:focus-visible { outline:3px solid var(--next-accent); outline-offset:-3px; }
 .next-article table:focus-visible { outline:3px solid var(--next-accent); outline-offset:-3px; }
+.next-article .mermaid:focus-visible { outline:3px solid var(--next-accent); outline-offset:-3px; }
 .next-article :is(h1, h2, h3, h4, h5, h6)[id] { scroll-margin-top:84px; }
 .next-article div[class*="language-"]:not(.line-numbers-mode) > pre,.next-article div.language-text > pre { margin-left:0; padding-left:20px; }
 .next-article div[class*="language-"] pre code { display:block; width:max-content; min-width:100%; font:inherit; }
@@ -59,8 +60,8 @@ html { scroll-behavior:smooth; } body { margin:0; font-family:var(--vp-font-fami
 @media (max-width: 600px) {
   .next-article div[class*="language-"][data-overflowing="true"] > pre { padding-bottom:35px; }
   .next-article div[class*="language-"][data-overflowing="true"]::after { content:'代码可左右滑动'; position:absolute; right:12px; bottom:9px; color:var(--next-muted); font:12px/1.2 system-ui,sans-serif; pointer-events:none; }
-  .next-article .mermaid { position:relative; padding:38px 14px 14px; }
-  .next-article .mermaid::before { content:'图表可左右滑动'; position:absolute; top:10px; left:14px; color:#52605a; font:12px/1.4 system-ui,sans-serif; }
+  .next-article .mermaid { position:relative; padding:14px; }
+  .next-article .mermaid[data-overflowing="true"]::before { content:'↔ 左右滑动查看完整图表'; position:sticky; left:0; display:block; width:fit-content; margin-bottom:8px; color:#52605a; font:12px/1.4 system-ui,sans-serif; }
   .next-article .mermaid svg { width:max(100%, var(--diagram-width, 560px)); max-width:none !important; }
 }
 
