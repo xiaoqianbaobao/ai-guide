@@ -105,6 +105,29 @@ class ExternalDeliveryTests(unittest.TestCase):
             reconcile(self.service, self.op, 'op-1', self.remote)
         self.assertEqual(self.service.get_external_submission(self.op, 'op-1')['state'], 'unknown')
 
+    def test_success_receipt_with_wrong_stored_payload_cannot_confirm(self):
+        # Simulate a downstream that incorrectly accepts an existing ID and
+        # returns a plausible receipt without replacing the earlier payload.
+        self.remote.create('op-1', 'different content')
+        with patch.object(self.remote, 'create', return_value='op-1'):
+            with self.assertRaises(ConflictError):
+                dispatch(self.service, self.op, 'op-1', self.remote)
+        self.assertEqual(self.service.get_external_submission(self.op, 'op-1')['state'], 'unknown')
+        self.assertEqual(self.count_external(), 1)
+
+    def test_success_receipt_with_lookup_unavailable_stays_unknown(self):
+        with patch.object(self.remote, 'lookup', side_effect=TimeoutError('lookup unavailable')):
+            self.assertEqual(dispatch(self.service, self.op, 'op-1', self.remote), {'state': 'unknown', 'receipt': None})
+        self.assertEqual(self.count_external(), 1)
+        self.assertEqual(reconcile(self.service, self.op, 'op-1', self.remote), {'state': 'confirmed', 'receipt': 'op-1'})
+        self.assertEqual(self.count_external(), 1)
+
+    def test_success_receipt_not_yet_visible_stays_unknown(self):
+        with patch.object(self.remote, 'lookup', return_value=None):
+            self.assertEqual(dispatch(self.service, self.op, 'op-1', self.remote), {'state': 'unknown', 'receipt': None})
+        self.assertEqual(self.count_external(), 1)
+        self.assertEqual(reconcile(self.service, self.op, 'op-1', self.remote), {'state': 'confirmed', 'receipt': 'op-1'})
+
     def test_concurrent_dispatch_sends_at_most_once(self):
         with ThreadPoolExecutor(max_workers=4) as pool:
             results = list(pool.map(lambda _: dispatch(self.service, self.op, 'op-1', self.remote), range(4)))

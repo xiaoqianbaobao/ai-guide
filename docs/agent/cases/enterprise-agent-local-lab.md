@@ -229,12 +229,28 @@ python3 -m unittest test_external_delivery -v
 
 1. 发送者在本地事务中再次检查当前批准版本和有效期，把 `prepared` 改为 `unknown` 后提交事务；取消也需要同一数据库写锁，因此两者只能有一个先成功。
 2. 只有拿到发送资格的调用者向本机模拟服务写入。载荷绑定租户、草稿 ID、批准版本与内容；演示下游按操作 ID 去重。
-3. 收到有效回执时记录 `confirmed`。如果响应丢失、进程在网络调用前后退出，状态保留 `unknown`；再次调用发送函数不会盲目重发。
-4. 对账使用同一个操作 ID 查下游，核对回执和载荷摘要；匹配才确认。查不到、查询失败或摘要不匹配都不能宣称成功。
+3. 收到有效回执后，使用同一个操作 ID 查询下游，核对下游返回的回执和载荷摘要；匹配才记录 `confirmed`。如果响应丢失、进程在网络调用前后退出，状态保留 `unknown`；再次调用发送函数不会盲目重发。
+4. 查询暂不可用或查不到时保持 `unknown`；摘要不匹配则报冲突并保留未知状态，不能宣称成功。以后可以按原操作 ID 再对账。
 
 例如测试先让模拟服务提交工单后主动断开连接，再重建本地服务对象、查询下游，确认只有一条工单。另一个测试在发送资格取得后模拟进程中断：下游没有记录，但本地仍为 `unknown`，不会自动重发。这些是隔离环境测试，不是外部业务系统的运行结果。源码见 [external_delivery.py](https://github.com/xiaoqianbaobao/ai-guide/blob/main/examples/enterprise-agent-lab/external_delivery.py) 和 [test_external_delivery.py](https://github.com/xiaoqianbaobao/ai-guide/blob/main/examples/enterprise-agent-lab/test_external_delivery.py)。
 
 对账服务也可能暂时不可用：测试先让下游实际提交并丢失响应，再模拟查询超时，确认本地仍是 `unknown`；恢复查询后确认原工单。已保存的 `confirmed` 回执则不因下游暂时不可用而降级。这两项测试的查询故障由模拟异常注入，不代表已经覆盖真实网络的所有故障。
+
+### 回执正确，为什么还要查一次内容？
+
+之前的教学实现收到成功回执后，用**本地待发送内容**计算摘要并与本地记录比较。两者自然一致，但这没有验证下游究竟保存了什么。假设下游错误地把已存在的操作 ID 当作成功返回，却保留了另一份内容：回执看似正确，本地直接确认就会误报成功。
+
+现在，即使创建请求返回了正确回执，示例也会先用该 ID 查询下游，再比较**下游返回的摘要**和已批准意图的摘要。下面三项测试依次模拟：下游返回成功但保存了不同内容、查询暂不可用、写入成功但查询暂时不可见。
+
+```bash
+cd examples/enterprise-agent-lab
+python3 -m unittest \
+  test_external_delivery.ExternalDeliveryTests.test_success_receipt_with_wrong_stored_payload_cannot_confirm \
+  test_external_delivery.ExternalDeliveryTests.test_success_receipt_with_lookup_unavailable_stays_unknown \
+  test_external_delivery.ExternalDeliveryTests.test_success_receipt_not_yet_visible_stays_unknown -v
+```
+
+内容不匹配时抛出冲突并保留 `unknown`；查不到或查询失败也保持 `unknown`，恢复后可再次对账，不重发创建请求。这里的异常回执和查询结果由测试替身注入，实际写入使用本机模拟 HTTP 服务。这个额外查询会增加一次依赖调用与延迟；如果真实下游的查询具有最终一致性，短时间查不到并不代表写入失败。示例仍假设下游查询结果可信：摘要和回执不是签名，真实系统必须核实服务端合同、授权、完整性及对账时效。
 
 想亲自观察一次状态变化，可以在 `examples/enterprise-agent-lab` 目录把下面代码保存为 `try_delivery.py`，然后执行 `python3 try_delivery.py`。它使用临时数据库和仅监听本机的模拟服务，退出时关闭服务并清理数据：
 
@@ -270,7 +286,7 @@ with TemporaryDirectory() as tmp:
         thread.join()
 ```
 
-预期依次输出 `unknown` 和 `confirmed`。把 `lose_response=True` 改成 `False`，第一次调用就会在收到回执后返回 `confirmed`；这时不需要对账即可知道模拟写入已确认。
+预期依次输出 `unknown` 和 `confirmed`。把 `lose_response=True` 改成 `False`，第一次调用在收到回执后还会自动查询并核对下游；本机模拟服务立即可查且内容一致时返回 `confirmed`，查询不可用或尚不可见时则保持 `unknown`。
 
 **时效边界：**本例在领取发送资格时检查批准有效期；进程可能在事务提交后暂停很久，实际网络发送时批准已过期。SQLite 无法约束另一台机器何时执行。真实系统需要结合下游可验证的授权和截止时间、可靠任务租约与短时凭证等机制，定义并验证业务允许的发送时点；如果下游不能强制执行该约束，就不能声称本例实现了严格的发送时授权。模拟下游还假设可信回执、持久幂等和可查询；没有真实认证、生产权限、自动重试预算或人工对账界面。`unknown` 查不到时仍需人工处理，不能无限冻结或擅自解锁。
 

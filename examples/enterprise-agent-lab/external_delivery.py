@@ -2,9 +2,6 @@
 
 This demonstration assumes one worker and a fixed loopback service; it is not production code.
 """
-import hashlib
-
-
 def dispatch(service, identity, operation_id, downstream, *, lose_response=False):
     claim = service.claim_external_submission(identity, operation_id)
     if not claim['claimed']:
@@ -14,8 +11,11 @@ def dispatch(service, identity, operation_id, downstream, *, lose_response=False
         receipt = downstream.create(operation_id, payload, lose_response=lose_response)
     except TimeoutError:
         return {'state': 'unknown', 'receipt': None}
-    digest = hashlib.sha256(payload.encode('utf-8')).hexdigest()
-    return service.confirm_external_submission(identity, operation_id, receipt, digest)
+    if receipt != operation_id:
+        raise ValueError('unexpected downstream receipt')
+    # A receipt alone does not prove what the downstream stored. Confirm from
+    # an independent lookup; if it is unavailable, keep the outcome unknown.
+    return reconcile(service, identity, operation_id, downstream)
 
 
 def reconcile(service, identity, operation_id, downstream):
