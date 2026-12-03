@@ -53,6 +53,24 @@ output[node] = [
 
 传入的 `incoming_neighbors` 明确表示**哪些节点向目标节点发送消息**；代码不自动补反向边。示例拒绝重复邻居，因此不支持多重边；真实系统如果边有重复、权重或类型，必须先定义它们的语义，而不是悄悄去重。
 
+### 改变箭头方向，会改变谁接收信息
+
+假设图里只有一条边 `A → B`，并沿箭头发送消息；C 没有入邻居。沿用上面的原始特征，预测 A、B、C 的新向量，然后运行：
+
+```python
+from message_passing import aggregate
+
+features = {"A": [1, 0], "B": [0, 1], "C": [1, 1]}
+print("A → B:", aggregate(features, {"B": ["A"]}))
+print("B → A:", aggregate(features, {"A": ["B"]}))
+```
+
+在 `examples/gnn-basics` 目录保存并运行，前一行得到 `A=[1.0, 0.0]、B=[0.5, 0.5]、C=[1.0, 1.0]`；箭头反过来后，A 变为 `[0.5, 0.5]`，B 保持 `[0.0, 1.0]`，C 不变。空邻居列表在本例中可省略，但每个节点始终把自身计入一次。对应测试覆盖两个方向；它不会自动推断“客户拥有工单”在业务上应朝哪边传播。
+
+邻居列表的顺序又是另一回事：在数学上的平均聚合中，`[A, C]` 和 `[C, A]` 给 B 的结果相同；将所有节点一致地重命名，也只会改变结果的名字，不会改变对应向量。这分别体现邻居聚合对顺序的**不变性**和节点输出随重命名对应变化的**等变性**。测试同时检查了这两点。实际浮点数求和可能因顺序产生微小舍入差异，不能把数学上的相等直接当成逐位相等的保证。
+
+这两个性质适用于本例的平均规则，不意味着所有图模型都忽略顺序或关系类型；例如边的方向、类别和权重可能本来就是业务语义。[PyTorch Geometric 的消息传递教程](https://pytorch-geometric.readthedocs.io/en/stable/tutorial/create_gnn.html)将消息函数、聚合和更新拆开，并说明可配置消息流向。
+
 ## 4. 什么时候它才成为可训练的 GNN？
 
 上面只有平均，并没有学习参数。一个简化的可训练形式可以写成：
@@ -111,4 +129,4 @@ for step in range(5):
 - [Kipf & Welling：Semi-Supervised Classification with Graph Convolutional Networks](https://arxiv.org/abs/1609.02907)：经典 GCN 论文，进一步核对其归一化形式。
 - [PyTorch Geometric：Creating Message Passing Networks](https://pytorch-geometric.readthedocs.io/en/latest/tutorial/create_gnn.html)：用框架实现消息传递；运行前核对版本与依赖。
 
-资料核验日期：2026-11-25。
+资料核验日期：2026-12-01。
