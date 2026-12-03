@@ -49,7 +49,7 @@ OpenAI 在[第三方评估方法](https://openai.com/index/trustworthy-third-par
 
 发生故障后，先控制影响、保留证据、排查权限及副作用，再修复并补充回归样本。评估集、评分器和环境同样需要版本管理。参考 [OpenAI 的轨迹评估文档](https://developers.openai.com/api/docs/guides/trace-grading)以及 [Agent 工程闭环](../05-tools-frameworks/agent-engineering-loop)。
 
-> 产品状态核验：2026-11-29。OpenAI 的 [停用表](https://developers.openai.com/api/docs/deprecations)列明 Evals dashboard、API 和评估工作流 graders 已为只读，计划 2026-11-30 停止。轨迹评分的方法仍有参考价值，但使用具体平台步骤前，请以官方当前迁移指南为准；不要把这里的本地练习误认为依赖该平台。
+> 产品状态核验：2026-12-03。OpenAI 的[轨迹评估文档](https://developers.openai.com/api/docs/guides/trace-grading)确认，原 Evals dashboard 上的轨迹评分流程已于 2026-11-30 关闭；Agents SDK 运行轨迹仍可检查。官方[停用表](https://developers.openai.com/api/docs/deprecations)还列明旧 Evals API、dashboard、Datasets、prompt optimizer 和评估工作流 graders 的停用日期。轨迹评估方法和本篇本地练习不依赖该平台；迁移前应核对官方迁移文档，并妥善保存有权限导出的数据和评分标准。
 
 ## 为什么离线安全分数不等于线上行为
 

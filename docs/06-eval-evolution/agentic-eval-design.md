@@ -219,7 +219,7 @@ Anthropic 在 2025 年关于 eval 和 harness 的工程文章里也强调，Agen
 OpenAI 在 2025 年关于 AgentKit 和 eval 平台的资料里，也把 dataset、trace grading、自动优化和版本比较放在同一条链路里，本质上就是把 Eval 当作持续优化基础设施，而不是验收表单。[Introducing AgentKit](https://openai.com/index/introducing-agentkit/) [Agents SDK](https://openai.github.io/openai-agents-python/)
 
 ::: warning 产品状态核验（2026-11-16）
-上述 2025 年资料仅作设计背景。OpenAI 官方列明，Evals dashboard、API 与 eval 工作流 graders 已转为只读，并计划于 2026-11-30 停止；Agent Builder 也计划同日停止。迁移前请核对[官方停用表](https://developers.openai.com/api/docs/deprecations)，并保留数据集、评分标准和版本信息。评估方法并不依赖特定产品。
+上述 2025 年资料仅作设计背景。OpenAI 的[官方停用表](https://developers.openai.com/api/docs/deprecations)列明旧 Evals dashboard、API 与 eval 工作流 graders 及 Agent Builder 的停用日期为 2026-11-30；[轨迹评估文档](https://developers.openai.com/api/docs/guides/trace-grading)确认原 dashboard 评分流程已经关闭，Agents SDK 轨迹仍可检查。迁移时请核对最新官方文档，并妥善保存有权限导出的数据集、评分标准和版本信息。评估方法并不依赖特定产品。（2026-12-03 核验）
 :::
 
 ### 安全评估：同时检查漏放与误拦
