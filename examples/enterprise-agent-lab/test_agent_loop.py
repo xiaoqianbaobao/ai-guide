@@ -1,5 +1,5 @@
 from pathlib import Path
-from contextlib import redirect_stderr
+from contextlib import closing, redirect_stderr
 from io import StringIO
 import json
 import os
@@ -53,6 +53,34 @@ class AgentTests(unittest.TestCase):
         result = run_agent(self.service, self.identity, "薪酬", provider)
         self.assertEqual(result["status"], "insufficient_evidence")
         self.assertNotIn("虚构答案", result["answer"])
+
+    def test_ambiguous_lookup_cannot_support_model_claim(self):
+        with closing(self.service.connect()) as db, db:
+            db.execute("INSERT INTO documents(id, tenant, text, revision, active) VALUES (?, ?, ?, ?, ?)",
+                       ('refund-other', 'support', '退款申请需要特殊审核。', 1, 1))
+        provider = FakeProvider([[call()], [message('不经核实即可退款')]])
+        result = run_agent(self.service, self.identity, '退款', provider)
+        self.assertEqual(result['status'], 'insufficient_evidence')
+        self.assertNotIn('不经核实', result['answer'])
+        self.assertEqual(result['sources'], [])
+        output = json.loads(provider.histories[1][-1]['output'])
+        self.assertEqual(output['status'], 'ambiguous_evidence')
+
+    def test_earlier_unique_match_cannot_hide_later_ambiguity(self):
+        service = self.service
+        class NewDocumentProvider(FakeProvider):
+            def respond(self, history):
+                if len(self.histories) == 1:
+                    with closing(service.connect()) as db, db:
+                        db.execute("INSERT INTO documents(id, tenant, text, revision, active) VALUES (?, ?, ?, ?, ?)",
+                                   ('refund-other', 'support', '退款申请需要特殊审核。', 1, 1))
+                return super().respond(history)
+        provider = NewDocumentProvider([[call()], [call(call_id='call-2')], [message('确定可以退款')]])
+        result = run_agent(service, self.identity, '退款', provider)
+        self.assertEqual(json.loads(provider.histories[1][-1]['output'])['status'], 'answered')
+        self.assertEqual(json.loads(provider.histories[2][-1]['output'])['status'], 'ambiguous_evidence')
+        self.assertEqual(result['status'], 'insufficient_evidence')
+        self.assertNotIn('确定可以退款', result['answer'])
 
     def test_model_cannot_choose_tenant_or_invoke_write(self):
         for request in [call(arguments={"query": "薪酬", "tenant": "hr"}), call(name="create_ticket")]:

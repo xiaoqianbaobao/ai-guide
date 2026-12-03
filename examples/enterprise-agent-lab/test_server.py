@@ -50,6 +50,30 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(denied["status"], "insufficient_evidence")
         self.assertNotIn("薪酬调整", json.dumps(denied, ensure_ascii=False))
 
+    def test_multiple_authorized_matches_require_review_until_one_withdrawn(self):
+        with closing(sqlite3.connect(self.db_path)) as db, db:
+            db.execute("INSERT INTO documents(id, tenant, text, revision, active) VALUES (?, ?, ?, ?, ?)",
+                       ('refund-other', 'support', '退款申请需要特殊审核。', 1, 1))
+            db.execute("INSERT INTO document_history VALUES (?, ?, ?, ?, ?)",
+                       ('refund-other', 'support', 1, '退款申请需要特殊审核。', 1))
+        status, result = self.request('/api/ask', 'demo-support', {'question': '退款'})
+        self.assertEqual((status, result['status'], result['sources']), (200, 'ambiguous_evidence', []))
+        self.assertNotIn('特殊审核', result['answer'])
+        self.assertNotIn('付款状态', result['answer'])
+        self.assertEqual(self.request('/api/document-withdraw', 'demo-support-reviewer',
+                                      {'document_id': 'refund-other', 'expected_revision': 1})[0], 200)
+        _, after = self.request('/api/ask', 'demo-support', {'question': '退款'})
+        self.assertEqual(after['status'], 'answered')
+        self.assertEqual(after['source_versions'], [{'id': 'refund-v1', 'revision': 1}])
+
+    def test_other_tenant_match_does_not_create_ambiguity(self):
+        with closing(sqlite3.connect(self.db_path)) as db, db:
+            db.execute("INSERT INTO documents(id, tenant, text, revision, active) VALUES (?, ?, ?, ?, ?)",
+                       ('other-tenant', 'hr', '退款相关的内部记录。', 1, 1))
+        _, result = self.request('/api/ask', 'demo-support', {'question': '退款'})
+        self.assertEqual(result['status'], 'answered')
+        self.assertEqual(result['sources'], ['refund-v1'])
+
     def test_document_update_withdrawal_and_history(self):
         document = "/api/documents/refund-v1"
         update = {"document_id": "refund-v1", "expected_revision": 1,

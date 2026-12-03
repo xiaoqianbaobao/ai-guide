@@ -108,6 +108,9 @@ class Service:
             self.audit(db, identity, "ask", "knowledge")
         if not matches:
             return {"status": "insufficient_evidence", "answer": "现有授权资料不足，无法确认。", "sources": []}
+        if len(matches) > 1:
+            # This literal-match demo cannot resolve applicability or conflicts.
+            return {"status": "ambiguous_evidence", "answer": "找到多份相关资料，请人工确认适用范围。", "sources": []}
         return {"status": "answered", "answer": matches[0]["text"], "sources": [matches[0]["id"]],
                 "source_versions": [{"id": matches[0]["id"], "revision": matches[0]["revision"]}]}
 

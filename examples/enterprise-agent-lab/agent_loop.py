@@ -51,6 +51,7 @@ def run_agent(service, identity, question, provider, max_rounds=3):
     sources = set()
     source_versions = set()
     incomplete_versions = False
+    ambiguous_evidence = False
     for _ in range(max_rounds):
         items = provider.respond(history)
         if not isinstance(items, list) or not items or not all(isinstance(item, dict) for item in items):
@@ -71,6 +72,7 @@ def run_agent(service, identity, question, provider, max_rounds=3):
                 raise AgentError("invalid tool arguments")
             # Identity comes from the trusted caller, never from model-supplied arguments.
             result = service.ask(identity, arguments["query"])
+            ambiguous_evidence |= result.get("status") == "ambiguous_evidence"
             retrieved_sources = set(result["sources"])
             retrieved_versions = {(source["id"], source["revision"])
                                   for source in result.get("source_versions", [])}
@@ -83,7 +85,7 @@ def run_agent(service, identity, question, provider, max_rounds=3):
             continue
         messages = [part.get("text", "") for item in items if item.get("type") == "message"
                     for part in item.get("content", []) if part.get("type") == "output_text"]
-        if not sources:
+        if ambiguous_evidence or not sources:
             return {"status": "insufficient_evidence", "answer": "现有授权资料不足，无法确认。", "sources": [], "source_versions": []}
         if (incomplete_versions or {document_id for document_id, _ in source_versions} != sources
                 or not service.sources_are_current(identity, source_versions)):
