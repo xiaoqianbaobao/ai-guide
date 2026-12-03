@@ -74,6 +74,19 @@ class ExternalDeliveryTests(unittest.TestCase):
         self.assertEqual(self.count_external(), 0)
         self.assertEqual(self.service.cancel_external_submission(self.reviewer, 'op-1')['state'], 'cancelled')
 
+    def test_claim_before_expiry_does_not_prevent_late_external_write(self):
+        # Advance the injected approval clock after claim, immediately before
+        # the HTTP request. The mock downstream does not enforce expiry.
+        original_create = self.remote.create
+        def delayed_create(*args, **kwargs):
+            self.now += 300
+            return original_create(*args, **kwargs)
+        with patch.object(self.remote, 'create', side_effect=delayed_create):
+            result = dispatch(self.service, self.op, 'op-1', self.remote)
+        self.assertEqual(result['state'], 'confirmed')
+        self.assertEqual(self.count_external(), 1)
+        self.assertEqual(self.now, 1300)
+
     def test_crash_after_claim_is_unknown_and_does_not_resend(self):
         self.assertTrue(self.service.claim_external_submission(self.op, 'op-1')['claimed'])
         self.assertEqual(dispatch(self.service, self.op, 'op-1', self.remote)['state'], 'unknown')

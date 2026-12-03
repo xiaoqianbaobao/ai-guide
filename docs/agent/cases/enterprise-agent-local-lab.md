@@ -307,6 +307,19 @@ with TemporaryDirectory() as tmp:
 
 **时效边界：**本例在领取发送资格时检查批准有效期；进程可能在事务提交后暂停很久，实际网络发送时批准已过期。SQLite 无法约束另一台机器何时执行。真实系统需要结合下游可验证的授权和截止时间、可靠任务租约与短时凭证等机制，定义并验证业务允许的发送时点；如果下游不能强制执行该约束，就不能声称本例实现了严格的发送时授权。模拟下游还假设可信回执、持久幂等和可查询；没有真实认证、生产权限、自动重试预算或人工对账界面。`unknown` 查不到时仍需人工处理，不能无限冻结或擅自解锁。
 
+#### 动手复现：领取时没过期，到达时却过期
+
+在仓库根目录执行下面的单项测试；它使用虚构身份、本机模拟下游和可控制的测试时钟，不会等待五分钟：
+
+```bash
+cd examples/enterprise-agent-lab
+python3 -m unittest test_external_delivery.ExternalDeliveryTests.test_claim_before_expiry_does_not_prevent_late_external_write -v
+```
+
+测试从时间 `1000` 开始，批准有效期为 300 秒。发送方先在 `1000` 领取资格，随后测试在发出 HTTP 请求之前把时钟推进到 `1300`。演示下游**没有检查到期时间**，因此仍会创建工单，调用方查询到相同载荷后记录 `confirmed`。测试通过表示我们成功复现了这个缺口，**不是**证明过期后发送符合业务要求。对照同文件中的 `test_expiry_prevents_first_send_but_allows_cancellation`：如果在领取资格前就到期，调用方会拒绝发送。
+
+要把这个实验发展成真实系统，先与业务约定期限约束的是“接收请求”“提交副作用”还是其他时点，再检查目标系统能否在**执行副作用的可信边界**校验绑定到操作 ID、目标、内容摘要和到期时间的授权。调用方临发送前再查一次可以缩小窗口，但检查与远端写入之间仍可能暂停，不能单独消除竞争；租约也必须由资源接收方强制验证，并考虑时钟误差。对于已执行的操作，即使授权随后过期，对账仍需能安全读取结果，不能把重查误当成新的写入。跨系统具体实现还需设计可信身份、权限撤销、密钥轮换、幂等记录的保留期，以及下游拒绝和响应丢失时的恢复策略。[AWS Agent 执行安全指南](https://docs.aws.amazon.com/prescriptive-guidance/latest/security-reference-architecture-generative-ai/agent-execution-and-actions.html)建议在执行时独立核验审批范围与有效性；[DynamoDB 分布式锁文档](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/BestPractices_DistributedLocking.html)也提醒租约受客户端时钟偏差影响。本例尚未实现这些跨服务机制。
+
 下一篇[接入模型：只读工具调用链](./enterprise-agent-model-tool-loop)会用离线模拟测试模型如何请求查询；真实 API 调用需要自行配置且尚未在本课程中实测。
 
 ## 参考资料
