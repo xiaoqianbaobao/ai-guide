@@ -82,6 +82,16 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(result['status'], 'insufficient_evidence')
         self.assertNotIn('确定可以退款', result['answer'])
 
+    def test_earlier_match_cannot_hide_later_missing_evidence(self):
+        provider = FakeProvider([[call()], [call(arguments={'query': '薪酬'}, call_id='call-2')],
+                                 [message('退款和薪酬都已获批准')]])
+        result = run_agent(self.service, self.identity, '退款与薪酬', provider)
+        self.assertEqual(json.loads(provider.histories[1][-1]['output'])['status'], 'answered')
+        self.assertEqual(json.loads(provider.histories[2][-1]['output'])['status'], 'insufficient_evidence')
+        self.assertEqual(result['status'], 'insufficient_evidence')
+        self.assertEqual(result['sources'], [])
+        self.assertNotIn('薪酬都已获批准', result['answer'])
+
     def test_model_cannot_choose_tenant_or_invoke_write(self):
         for request in [call(arguments={"query": "薪酬", "tenant": "hr"}), call(name="create_ticket")]:
             with self.subTest(request=request), self.assertRaises(AgentError):
