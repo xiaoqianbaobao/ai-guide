@@ -16,6 +16,13 @@ const rotated = computed(() => {
 const layer = ref(1)
 const towerAngle = ref(0)
 const pulseVersion = ref(0)
+const blockStep = ref(0)
+const blockSteps = [
+  { name: '输入表示', value: '[1.0, 2.0]', detail: '把这个二维向量当作当前位置进入本层的表示。数字是为了演示手工设定的。', calculation: '输入 x = [1.0, 2.0]' },
+  { name: '注意力', value: '[0.5, -0.5]', detail: '注意力先利用可见位置的信息计算一个更新量；这里直接给出假设结果，不展示 Q、K、V 的计算。', calculation: '假设注意力更新 a = [0.5, -0.5]' },
+  { name: '第一次残差', value: '[1.5, 1.5]', detail: '把注意力更新逐项加回输入：原来的表示有一条直接传递的路径。', calculation: 'x + a = [1.0, 2.0] + [0.5, -0.5]' },
+  { name: '前馈与残差', value: '[1.8, 1.3]', detail: '前馈网络对当前位置的表示做变换，再把假设的更新量逐项加回。该输出交给下一层。', calculation: '[1.5, 1.5] + [0.3, -0.2]' }
+]
 const contextLength = ref(8)
 const cacheOn = ref(true)
 const projections = computed(() => cacheProjectionCount(contextLength.value, cacheOn.value))
@@ -62,7 +69,7 @@ const fmt = (n: number) => n.toFixed(3)
     <section v-else-if="chapter === 1" class="panel"><p class="eyebrow">第二步 · 注意力</p><h2>当前位置可以读取谁？</h2><p>从固定的 Q、K、V 出发，观察因果遮罩如何改变 softmax 权重与输出。</p><AttentionMaskLab /></section>
     <section v-else-if="chapter === 2" class="panel">
       <p class="eyebrow">第三步 · 层叠结构</p><h2>一层做什么，多层又意味着什么？</h2>
-      <p>选择一层，沿着示意路径看信息如何经过注意力、残差和前馈网络。</p>
+      <p>每块板代表一整层。先选中一块板，再在下方逐步展开这一层：跟着一个两维向量，看看它如何经过注意力和两次残差相加。</p>
       <label class="control" for="workshop-layer">当前层：{{ layer }} / 6</label><input id="workshop-layer" v-model.number="layer" type="range" min="1" max="6" step="1">
       <label class="control" for="workshop-angle">调整观察角度：{{ towerAngle }}°</label><input id="workshop-angle" v-model.number="towerAngle" type="range" min="-35" max="35" step="5">
       <div class="tower-stage" aria-hidden="true">
@@ -71,8 +78,13 @@ const fmt = (n: number) => n.toFixed(3)
         </div>
       </div>
       <div class="tower-controls"><button type="button" @click="pulseVersion++">播放信息流示意</button><span aria-live="polite">{{ pulseVersion ? '示意动画已触发' : `已选择第 ${layer} 层` }}</span></div>
-      <div class="blocks"><div>输入表示</div><div>注意力 + 残差</div><div>前馈网络 + 残差</div><div>输出到下一层</div></div>
-      <p class="note">层塔和光效仅展示常见的层级关系，不计算模型激活；归一化位置、激活函数和具体结构随架构而异，不能把示意图当作所有 Transformer 的实现。系统设置为减少动态效果时，动画会关闭。</p>
+      <div class="block-walkthrough" aria-label="选中层的计算步骤">
+        <p class="walkthrough-title">展开第 {{ layer }} 层 · 点击每一步</p>
+        <div class="blocks"><button v-for="(step, index) in blockSteps" :key="step.name" type="button" :aria-pressed="blockStep === index" @click="blockStep = index"><span>{{ index + 1 }}. {{ step.name }}</span><small>{{ step.value }}</small></button></div>
+        <div class="step-detail" aria-live="polite"><strong>{{ blockSteps[blockStep].name }}：{{ blockSteps[blockStep].value }}</strong><p>{{ blockSteps[blockStep].detail }}</p><code>{{ blockSteps[blockStep].calculation }}</code></div>
+        <div class="step-actions"><button type="button" :disabled="blockStep === 0" @click="blockStep--">上一步</button><span>{{ blockStep + 1 }} / {{ blockSteps.length }}</span><button type="button" :disabled="blockStep === blockSteps.length - 1" @click="blockStep++">下一步</button></div>
+      </div>
+      <p class="note">层塔展示层级关系，数值是每一层复用的独立教学例子，不会随层号改变，也不计算模型激活。这里省略归一化；归一化位置、激活函数和具体结构随架构而异。系统设置为减少动态效果时，动画会关闭。</p>
     </section>
     <section v-else-if="chapter === 3" class="panel">
       <p class="eyebrow">第四步 · 推理缓存</p><h2>为什么要保存已经算过的 K、V？</h2>
@@ -115,6 +127,7 @@ const fmt = (n: number) => n.toFixed(3)
 .tower-plate.selected{background:var(--next-accent);color:var(--next-panel);opacity:1}
 .is-pulsing .tower-plate{animation:tower-pulse .65s ease 1}
 .tower-controls{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin:1rem 0}.tower-controls span{font-size:.9rem;color:var(--next-muted)}
+.block-walkthrough{margin:1rem 0;padding:1rem;border:1px solid var(--next-border);border-radius:8px;background:var(--next-panel)}.walkthrough-title{margin:0 0 .8rem;font-weight:700}.blocks button{display:grid;gap:.3rem;text-align:left;white-space:normal}.blocks button small{color:var(--next-muted);font-variant-numeric:tabular-nums}.step-detail{margin-top:1rem;padding:1rem;border-left:3px solid var(--next-accent);background:var(--next-bg);border-radius:4px}.step-detail p{margin:.5rem 0;line-height:1.7}.step-detail code{white-space:normal;overflow-wrap:anywhere}.step-actions{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.8rem}.step-actions span{color:var(--next-muted)}
 @keyframes tower-pulse{50%{background:#e9b95f;color:#1b2420;opacity:1}}
 @media(max-width:400px){.tower-scene{transform:translateY(32px) scale(.8) rotateX(58deg) rotateZ(-30deg) rotateY(var(--tower-angle))}}
 @media(prefers-reduced-motion:reduce){.tower-scene{transition:none}.is-pulsing .tower-plate{animation:none}}
