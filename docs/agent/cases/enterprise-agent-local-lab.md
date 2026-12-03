@@ -320,6 +320,19 @@ python3 -m unittest test_external_delivery.ExternalDeliveryTests.test_claim_befo
 
 要把这个实验发展成真实系统，先与业务约定期限约束的是“接收请求”“提交副作用”还是其他时点，再检查目标系统能否在**执行副作用的可信边界**校验绑定到操作 ID、目标、内容摘要和到期时间的授权。调用方临发送前再查一次可以缩小窗口，但检查与远端写入之间仍可能暂停，不能单独消除竞争；租约也必须由资源接收方强制验证，并考虑时钟误差。对于已执行的操作，即使授权随后过期，对账仍需能安全读取结果，不能把重查误当成新的写入。跨系统具体实现还需设计可信身份、权限撤销、密钥轮换、幂等记录的保留期，以及下游拒绝和响应丢失时的恢复策略。[AWS Agent 执行安全指南](https://docs.aws.amazon.com/prescriptive-guidance/latest/security-reference-architecture-generative-ai/agent-execution-and-actions.html)建议在执行时独立核验审批范围与有效性；[DynamoDB 分布式锁文档](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/BestPractices_DistributedLocking.html)也提醒租约受客户端时钟偏差影响。本例尚未实现这些跨服务机制。
 
+#### 对照练习：在模拟下游的写入边界检查
+
+仓库还有一个**独立的离线练习**，用 HMAC 模拟可信签发方，把租户、操作 ID、内容和到期时间绑定在一起；模拟下游验证签名后，在自己的 SQLite 写事务内判断是否是已有操作，并在新写入前检查自己的时钟。运行：
+
+```bash
+cd examples/enterprise-agent-lab
+python3 -m unittest test_authorized_downstream -v
+```
+
+逐项观察测试：新操作在到期时被拒绝且没有工单；已完成操作到期后用原授权重放只返回同一回执；改动签名绑定的字段会被拒绝；即使能为不同内容签发有效授权，也不能用同一操作 ID 覆盖已完成的工单；并发请求只创建一次。代码见 [authorized_downstream.py](https://github.com/xiaoqianbaobao/ai-guide/blob/main/examples/enterprise-agent-lab/authorized_downstream.py) 与[对应测试](https://github.com/xiaoqianbaobao/ai-guide/blob/main/examples/enterprise-agent-lab/test_authorized_downstream.py)。
+
+这个练习约定的期限是**下游事务内检查时刻**，不保证数据库提交的墙上时间早于期限；提交前仍可能暂停。它把模拟工单与幂等记录放在同一数据库事务中，没有真实网络、身份认证、权限撤销、授权签发流程、密钥轮换或时钟同步，也没有接入前面的 HTTP 模拟服务。签名的共享密钥必须由可信签发方和下游保护；持有密钥的一方可以签发任意意图，签名本身不能证明审批流程真实发生。生产系统必须按自己的边界重新设计，尤其不能让 Agent 或不可信客户端持有签发密钥。到期后返回回执的演示规则也必须结合真实调用者的读取权限决定，不能直接照搬。
+
 下一篇[接入模型：只读工具调用链](./enterprise-agent-model-tool-loop)会用离线模拟测试模型如何请求查询；真实 API 调用需要自行配置且尚未在本课程中实测。
 
 ## 参考资料
