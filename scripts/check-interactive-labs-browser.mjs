@@ -87,6 +87,17 @@ try {
     await noOverflow()
     console.log(`${width}px：3 个互动实验通过`)
   }
+  // Increasing the viewport across a desktop breakpoint should not abruptly
+  // shrink the reading column. Check the same hydrated article in both sizes.
+  const readingWidths = []
+  for (const width of [1450, 1451]) {
+    await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false })
+    await delay(150)
+    readingWidths.push(await evaluate(`(() => { const article = document.querySelector('.next-article'); const style = getComputedStyle(article); return article.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) })()`))
+    await noOverflow()
+  }
+  if (readingWidths[1] < readingWidths[0] - 2) throw new Error(`桌面断点导致正文变窄：${readingWidths.join(' → ')} px`)
+  console.log(`1450 → 1451px：正文宽度 ${readingWidths.join(' → ')} px`)
 } finally {
   socket.close()
   await fetch(new URL(`/json/close/${tab.id}`, debug)).catch(() => {})
