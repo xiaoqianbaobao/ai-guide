@@ -51,7 +51,7 @@ module: agent
 
 **执行状态**：对外部副作用保留操作 ID、目标摘要和状态；未知结果先对账再决定是否重试。下游不支持幂等或查询时，需要人工核对或补偿。参见 [Agent 工程闭环](../../05-tools-frameworks/agent-engineering-loop)。
 
-**质量和风险**：同时检查结果正确性、授权边界、执行轨迹、成本与延迟。记忆、模型或提示词变化后必须重跑关键任务；不可将一次演示当作上线依据。参见 [线上评估与回归](../../06-eval-evolution/production-evaluation-loop)。
+**质量和风险**：同时检查结果正确性、授权边界、执行轨迹、成本与延迟。记忆、模型或提示词变化后必须重跑关键任务；不可将一次演示当作上线依据。参见 [线上评估与回归](../../06-eval-evolution/production-evaluation-loop)和[延迟与性能观测练习](./agent-latency-observability)。
 
 ## 最小回归样例：已有覆盖与剩余缺口
 
