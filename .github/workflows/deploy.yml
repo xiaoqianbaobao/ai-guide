@@ -58,26 +58,26 @@ jobs:
         npm run check:examples
 
     - name: Setup Node.js for browser checks
+      id: browser_node
       uses: actions/setup-node@v5
       with:
         node-version: '22'
 
-    - name: Check reading surfaces and labs in Chrome
-      run: |
-        set -eu
-        audit_dir="$(mktemp -d)"
-        chrome_dir="$(mktemp -d)"
-        ln -s "$PWD/dist" "$audit_dir/ai-guide"
-        python3 -m http.server 18937 --bind 127.0.0.1 --directory "$audit_dir" > /tmp/ai-guide-http.log 2>&1 &
-        server_pid=$!
-        google-chrome --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --remote-debugging-address=127.0.0.1 --remote-debugging-port=18938 --user-data-dir="$chrome_dir" about:blank > /tmp/ai-guide-chrome.log 2>&1 &
-        chrome_pid=$!
-        trap 'kill "$server_pid" "$chrome_pid" 2>/dev/null || true; rm -rf "$audit_dir" "$chrome_dir"' EXIT
-        curl --fail --silent --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:18938/json/version > /dev/null
-        npm run check:interactive-browser
-        npm run check:mermaid-browser
-        npm run check:reading-browser
-        npm run check:copy-browser
+    - name: Check interactive labs in Chrome
+      if: ${{ !cancelled() && steps.browser_node.outcome == 'success' }}
+      run: bash scripts/ci-browser-check.sh check:interactive-browser
+
+    - name: Check Mermaid diagrams in Chrome
+      if: ${{ !cancelled() && steps.browser_node.outcome == 'success' }}
+      run: bash scripts/ci-browser-check.sh check:mermaid-browser
+
+    - name: Check reading surfaces in Chrome
+      if: ${{ !cancelled() && steps.browser_node.outcome == 'success' }}
+      run: bash scripts/ci-browser-check.sh check:reading-browser
+
+    - name: Check code copying in Chrome
+      if: ${{ !cancelled() && steps.browser_node.outcome == 'success' }}
+      run: bash scripts/ci-browser-check.sh check:copy-browser
 
     - name: Debug build output
       run: |
