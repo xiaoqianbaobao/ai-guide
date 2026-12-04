@@ -12,6 +12,24 @@ python3 -m http.server 18937 --bind 127.0.0.1 --directory "$audit_dir" > /tmp/ai
 server_pid=$!
 google-chrome --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --remote-debugging-address=127.0.0.1 --remote-debugging-port=18938 --user-data-dir="$chrome_dir" about:blank > /tmp/ai-guide-chrome.log 2>&1 &
 chrome_pid=$!
-trap 'kill "$server_pid" "$chrome_pid" 2>/dev/null || true; rm -rf "$audit_dir" "$chrome_dir"' EXIT
+cleanup() {
+  kill "$server_pid" "$chrome_pid" 2>/dev/null || true
+  wait "$server_pid" "$chrome_pid" 2>/dev/null || true
+  rm -rf "$audit_dir" "$chrome_dir"
+}
+trap cleanup EXIT
 curl --fail --silent --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:18938/json/version > /dev/null
-npm run "$1"
+status=0
+npm run "$1" > "$audit_dir/result.log" 2>&1 || status=$?
+cat "$audit_dir/result.log"
+if [ "$status" -ne 0 ]; then
+  # Public workflow annotations contain only the tail of this public-site audit.
+  python3 - "$audit_dir/result.log" <<'PY'
+import sys
+from pathlib import Path
+lines = Path(sys.argv[1]).read_text(errors='replace').splitlines()[-25:]
+message = '\n'.join(lines).replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+print('::error::' + message)
+PY
+fi
+exit "$status"
