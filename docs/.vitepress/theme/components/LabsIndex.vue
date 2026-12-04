@@ -5,6 +5,7 @@ const labs = [
   { category: '模型基础', title: 'Transformer 如何工作？', description: '用五个互动环节探索位置、注意力、层结构、KV Cache 和采样。', outcome: '建立从输入到下一个 token 的整体直觉', href: '/guide/transformer-lab', article: '/01-llm-foundations/' },
   { category: '模型基础', title: '因果遮罩如何改变注意力？', description: '切换查询位置和遮罩，实时计算 QK 分数、softmax 权重与输出。', outcome: '理解未来位置为何不可见', href: '/01-llm-foundations/chapter-03-self-attention-qkv#attention-lab-title', article: '/01-llm-foundations/chapter-03-self-attention-qkv' },
   { category: 'Agent 工程', title: '工单超时后，对账还是重试？', description: '选择故障时点，对比原 ID 与新 ID 重试，观察下游是否出现重复工单。', outcome: '理解未知状态、幂等与对账的边界', href: '/agent/cases/cross-service-write-recovery#recovery-lab-title', article: '/agent/cases/cross-service-write-recovery' },
+  { category: 'Agent 工程', title: '摘要的来源被撤权，还能读取吗？', description: '切换用户、来源授权与版本，观察多来源摘要的保守读取规则。', outcome: '理解摘要来源、撤权与缓存的关系', href: '/09-data-governance/knowledge-access-lifecycle#memory-lab-title', article: '/09-data-governance/knowledge-access-lifecycle' },
   { category: '数学与评估', title: '20 次都没失败，说明什么？', description: '调整测试次数和假设失败率，比较零失败概率与置信区间上界。', outcome: '区分已观察结果、假设和估计', href: '/models/probability-for-agent-evals#zero-lab-title', article: '/models/probability-for-agent-evals' }
 ]
 </script>
