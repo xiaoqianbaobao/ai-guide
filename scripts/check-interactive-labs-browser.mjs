@@ -53,6 +53,16 @@ try {
   for (const width of [1280, 320]) {
     await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 500 })
     await navigate('09-data-governance/knowledge-access-lifecycle.html', '.memory-lab')
+    if (width < 500) {
+      await click('.next-mobile-outline summary')
+      if (!await evaluate("document.querySelector('.next-mobile-outline')?.open")) throw new Error('手机目录未展开')
+      const target = await evaluate("document.querySelector('.next-mobile-outline a')?.hash")
+      await click('.next-mobile-outline a')
+      if (!target || await evaluate('location.hash') !== target) throw new Error('手机目录未跳转到对应章节')
+      if (await evaluate("document.querySelector('.next-mobile-outline')?.open")) throw new Error('手机目录跳转后未收起')
+    } else if (await evaluate("getComputedStyle(document.querySelector('.next-mobile-outline')).display !== 'none'")) {
+      throw new Error('桌面端不应显示移动目录')
+    }
     await contains('.memory-lab .decision', '允许读取摘要')
     await click('.memory-lab .controls input:nth-of-type(1)')
     await contains('.memory-lab .decision', '无权读取来源 B')

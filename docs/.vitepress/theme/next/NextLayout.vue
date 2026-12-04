@@ -11,6 +11,7 @@ const route = useRoute()
 const appearanceReady = ref(false)
 const menuOpen = ref(false)
 const sidebarOpen = ref(false)
+const mobileOutline = ref<HTMLDetailsElement | null>(null)
 const openDropdown = ref<string | null>(null)
 const searchOpen = ref(false)
 const query = ref('')
@@ -46,6 +47,7 @@ function closePanels() {
   menuOpen.value = false
   sidebarOpen.value = false
   openDropdown.value = null
+  if (mobileOutline.value) mobileOutline.value.open = false
 }
 function handleOutsideClick(event: PointerEvent) {
   if (!(event.target as Element | null)?.closest('.next-dropdown')) openDropdown.value = null
@@ -215,7 +217,7 @@ function active(path: string) {
 }
 const prev = computed(() => frontmatter.value.prev as LessonLink | false)
 const next = computed(() => frontmatter.value.next as LessonLink | false)
-watch(() => route.path, () => { menuOpen.value = false; sidebarOpen.value = false; openDropdown.value = null; searchOpen.value = false; void updateHeadings() }, { flush: 'post' })
+watch(() => route.path, () => { menuOpen.value = false; sidebarOpen.value = false; openDropdown.value = null; searchOpen.value = false; if (mobileOutline.value) mobileOutline.value.open = false; void updateHeadings() }, { flush: 'post' })
 </script>
 
 <template>
@@ -235,7 +237,7 @@ watch(() => route.path, () => { menuOpen.value = false; sidebarOpen.value = fals
     <main v-if="home" id="main" class="next-home"><Content /></main>
     <div v-else class="next-layout" :class="{ 'is-focus': focus, 'is-menu-open': sidebarOpen }">
       <aside id="lesson-navigation" class="next-sidebar" aria-label="课程目录"><section v-for="part in group" :key="part.text"><h2>{{ part.text }}</h2><a v-for="item in part.items" :key="item.link" :href="href(item.link)" :aria-current="active(item.link) ? 'page' : undefined">{{ item.text }}</a></section></aside>
-      <main id="main" class="next-main"><article class="next-article vp-doc" @click="copyCode" @keydown="scrollContentWithKeyboard"><button type="button" class="next-focus" :aria-pressed="focus" @click="focus = !focus">{{ focus ? '退出专注' : '专注阅读' }}</button><Content /><nav v-if="prev || next" class="prev-next" aria-label="课程分页"><a v-if="prev" class="pager-link prev" :href="href(prev.link)"><small>本专题上一篇</small><strong>{{ prev.text }}</strong></a><a v-if="next" class="pager-link next" :href="href(next.link)"><small>本专题下一篇</small><strong>{{ next.text }}</strong></a></nav></article></main>
+      <main id="main" class="next-main"><article class="next-article vp-doc" @click="copyCode" @keydown="scrollContentWithKeyboard"><button type="button" class="next-focus" :aria-pressed="focus" @click="focus = !focus">{{ focus ? '退出专注' : '专注阅读' }}</button><details v-if="headings.length" ref="mobileOutline" class="next-mobile-outline"><summary>本文目录</summary><nav aria-label="本文目录"><a v-for="heading in headings" :key="heading.id" :class="{ sub: heading.level > 2 }" :href="'#' + encodeURIComponent(heading.id)" @click="mobileOutline && (mobileOutline.open = false)">{{ heading.title }}</a></nav></details><Content /><nav v-if="prev || next" class="prev-next" aria-label="课程分页"><a v-if="prev" class="pager-link prev" :href="href(prev.link)"><small>本专题上一篇</small><strong>{{ prev.text }}</strong></a><a v-if="next" class="pager-link next" :href="href(next.link)"><small>本专题下一篇</small><strong>{{ next.text }}</strong></a></nav></article></main>
       <aside v-if="headings.length" class="next-outline" aria-label="本文目录"><strong>本文目录</strong><a v-for="heading in headings" :key="heading.id" :class="{ sub: heading.level > 2 }" :href="'#' + encodeURIComponent(heading.id)">{{ heading.title }}</a></aside>
     </div>
     <footer class="next-footer">造与见 · 从想法到第一个真实客户</footer><WechatRail v-if="!home" />
