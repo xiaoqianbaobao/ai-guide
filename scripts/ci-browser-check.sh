@@ -13,12 +13,19 @@ server_pid=$!
 google-chrome --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --remote-debugging-address=127.0.0.1 --remote-debugging-port=18938 --user-data-dir="$chrome_dir" about:blank > /tmp/ai-guide-chrome.log 2>&1 &
 chrome_pid=$!
 cleanup() {
+  result=$?
+  trap - EXIT
   kill "$server_pid" "$chrome_pid" 2>/dev/null || true
   wait "$server_pid" "$chrome_pid" 2>/dev/null || true
-  rm -rf "$audit_dir" "$chrome_dir"
+  rm -rf "$audit_dir" "$chrome_dir" || true
+  exit "$result"
 }
 trap cleanup EXIT
-curl --fail --silent --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:18938/json/version > /dev/null
+if ! curl --fail --silent --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:18938/json/version > /dev/null; then
+  printf '::error::无法连接本机 Chrome 调试端点\n' >&2
+  tail -20 /tmp/ai-guide-chrome.log >&2 || true
+  exit 1
+fi
 status=0
 npm run "$1" > "$audit_dir/result.log" 2>&1 || status=$?
 cat "$audit_dir/result.log"
