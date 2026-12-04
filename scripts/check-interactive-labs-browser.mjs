@@ -1,0 +1,93 @@
+// Exercise selected interactive labs against a built site and local Chrome.
+if (typeof WebSocket === 'undefined') throw new Error('本检查需要 Node.js 22+。')
+const site = new URL(process.env.LABS_SITE_URL || 'http://127.0.0.1:18937/ai-guide/')
+const debug = new URL(process.env.CHROME_DEBUG_URL || 'http://127.0.0.1:18938')
+if (!site.pathname.endsWith('/')) throw new Error('LABS_SITE_URL 必须以 / 结尾。')
+if (!['127.0.0.1', 'localhost', '[::1]', '::1'].includes(debug.hostname)) throw new Error('调试端点必须位于本机。')
+const response = await fetch(new URL('/json/new?about:blank', debug), { method: 'PUT' })
+if (!response.ok) throw new Error(`无法创建浏览器标签页：${response.status}`)
+const tab = await response.json()
+const socket = new WebSocket(tab.webSocketDebuggerUrl)
+await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject })
+let nextId = 0
+const pending = new Map()
+socket.onmessage = ({ data }) => {
+  const message = JSON.parse(data)
+  if (!message.id || !pending.has(message.id)) return
+  const { resolve, reject } = pending.get(message.id)
+  pending.delete(message.id)
+  message.error ? reject(new Error(message.error.message)) : resolve(message.result)
+}
+function call(method, params = {}) {
+  return new Promise((resolve, reject) => { const id = ++nextId; pending.set(id, { resolve, reject }); socket.send(JSON.stringify({ id, method, params })) })
+}
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
+async function evaluate(expression) {
+  const result = await call('Runtime.evaluate', { expression, returnByValue: true })
+  if (result.exceptionDetails) throw new Error(result.exceptionDetails.text)
+  return result.result?.value
+}
+async function navigate(route, selector) {
+  const url = new URL(route, site).href
+  await call('Page.navigate', { url })
+  for (let attempt = 0; attempt < 50; attempt++) {
+    await delay(100)
+    if (await evaluate(`location.href === ${JSON.stringify(url)} && document.readyState === 'complete' && !!document.querySelector(${JSON.stringify(selector)}) && !!document.querySelector('#app')?.__vue_app__`)) return
+  }
+  throw new Error(`页面未完成加载和挂载：${route}`)
+}
+async function click(selector) {
+  if (!await evaluate(`(() => { const item = document.querySelector(${JSON.stringify(selector)}); if (!item) return false; item.click(); return true })()`)) throw new Error(`找不到控件：${selector}`)
+  await delay(150)
+}
+async function contains(selector, value) {
+  const text = await evaluate(`document.querySelector(${JSON.stringify(selector)})?.innerText || ''`)
+  if (!text.includes(value)) throw new Error(`${selector} 未显示 ${value}：${text}`)
+}
+async function noOverflow() {
+  if (await evaluate('document.documentElement.scrollWidth > innerWidth')) throw new Error('页面横向溢出')
+}
+
+try {
+  await call('Runtime.enable')
+  for (const width of [1280, 320]) {
+    await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 500 })
+    await navigate('09-data-governance/knowledge-access-lifecycle.html', '.memory-lab')
+    await contains('.memory-lab .decision', '允许读取摘要')
+    await click('.memory-lab .controls input:nth-of-type(1)')
+    await contains('.memory-lab .decision', '无权读取来源 B')
+    await click('.memory-lab button')
+    await click('.memory-lab input[value="b"]')
+    await contains('.memory-lab .decision', '无权读取来源 A')
+    await click('.memory-lab button')
+    await click('.memory-lab .controls label:nth-child(2) input')
+    await contains('.memory-lab .decision', '来源 B 已更新')
+    await click('.memory-lab button')
+    await click('.memory-lab .controls label:nth-child(3) input')
+    await contains('.memory-lab .decision', '完整来源未知')
+    await noOverflow()
+
+    await navigate('agent/cases/agent-latency-observability.html', '.timeline-lab')
+    await contains('.timeline-lab .metrics', '覆盖：800 ms')
+    for (const [value, expected] of [[0, 700], [500, 900]]) {
+      await evaluate(`(() => { const input = document.querySelector('#timeline-b'); input.value = ${value}; input.dispatchEvent(new Event('input', { bubbles: true })) })()`)
+      await delay(150)
+      await contains('.timeline-lab .metrics', `覆盖：${expected} ms`)
+    }
+    await noOverflow()
+
+    await navigate('guide/transformer-lab.html', '.chapters')
+    await click('.chapters button:nth-child(2)')
+    await contains('.attention-lab .visibility', 'C 在当前位置之后')
+    await click('.attention-lab input[value="alternate"]')
+    await contains('.attention-lab .contribution-total', '[1.000, -0.340]')
+    await contains('.attention-lab .lab-table-wrap', '0.670')
+    await click('.attention-lab .toggle input')
+    await contains('.attention-lab .visibility', '没有被遮罩的位置')
+    await noOverflow()
+    console.log(`${width}px：3 个互动实验通过`)
+  }
+} finally {
+  socket.close()
+  await fetch(new URL(`/json/close/${tab.id}`, debug)).catch(() => {})
+}
