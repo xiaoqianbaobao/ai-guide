@@ -81,7 +81,7 @@ npm run check:examples
 
 分页、链接和公式检查需要先运行 `npm run build`。示例测试在各自目录中独立运行；跳过的可选测试不代表真实模型 API 或生产环境已经验证。
 
-Mermaid 浏览器检查需要 Node.js 22+、已构建的站点和本机 Chrome。分别在两个终端启动预览和临时浏览器（`CHROME_BIN` 指向 Chrome 可执行文件）：
+Mermaid 等浏览器检查需要 Node.js 22+、已构建的站点和本机 Chrome；GitHub Pages 发布前也会运行这些检查。分别在两个终端启动预览和临时浏览器（`CHROME_BIN` 指向 Chrome 可执行文件）：
 
 ```bash
 audit_dir="$(mktemp -d)"
