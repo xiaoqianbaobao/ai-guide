@@ -47,7 +47,7 @@ module: agent
 
 **知识检索**：索引是源文档的可重建副本，而不是事实权威。检索与缓存都需要执行授权检查；答案中的引用应能映射到可访问的来源版本。先阅读 [知识库与运行时上下文](../../03-memory/wiki-and-runtime-context)，再通过[企业知识的权限与撤回](../../09-data-governance/knowledge-access-lifecycle)动手检查租户隔离、版本更新和撤回。
 
-**工具执行**：模型只提出调用意图。服务端按用户、租户、工具、目标和数据权限决定是否执行；外部内容不能授予新权限。参见 [Agent 安全边界](../../02-agent-core/agent-security-boundaries)。
+**工具执行**：模型只提出调用意图。服务端按用户、租户、工具、目标和数据权限决定是否执行；外部内容不能授予新权限。参见 [Agent 安全边界](../../02-agent-core/agent-security-boundaries)，并通过[委托身份与权限交集](./delegated-identity-access)练习跨系统场景。
 
 **执行状态**：对外部副作用保留操作 ID、目标摘要和状态；未知结果先对账再决定是否重试。下游不支持幂等或查询时，需要人工核对或补偿。参见 [Agent 工程闭环](../../05-tools-frameworks/agent-engineering-loop)。
 
