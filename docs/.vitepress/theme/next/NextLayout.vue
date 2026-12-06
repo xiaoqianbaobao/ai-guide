@@ -4,6 +4,7 @@ import { Content, useData, useRoute, withBase } from 'vitepress'
 import WechatRail from '../components/WechatRail.vue'
 import type { LessonLink, LessonSidebar } from '../navigation'
 import type { SearchDocument } from './search.data'
+import { saveBookmark } from '../utils/readingBookmark'
 
 const { page, frontmatter, theme, isDark } = useData()
 const route = useRoute()
@@ -16,6 +17,12 @@ const readingSettings = ref<HTMLDetailsElement | null>(null)
 const readingSizes = [16, 18, 20] as const
 const readingSize = ref<number>(16)
 const readingSizeKey = 'zaoyujian-reading-size'
+const bookmarkMessage = ref('')
+function bookmarkPage() {
+  const path = '/' + page.value.relativePath.replace(/(?:\/index)?\.md$/, '')
+  const saved = saveBookmark({ path, title: page.value.title })
+  bookmarkMessage.value = saved ? '已保存，可从首页继续阅读' : '保存失败，请检查浏览器存储设置'
+}
 function setReadingSize(value: number) {
   if (!readingSizes.includes(value as typeof readingSizes[number])) return
   readingSize.value = value
@@ -255,7 +262,7 @@ const lessonPosition = computed(() => {
 })
 const prev = computed(() => frontmatter.value.prev as LessonLink | false)
 const next = computed(() => frontmatter.value.next as LessonLink | false)
-watch(() => route.path, () => { menuOpen.value = false; sidebarOpen.value = false; openDropdown.value = null; searchOpen.value = false; if (mobileOutline.value) mobileOutline.value.open = false; if (readingSettings.value) readingSettings.value.open = false; void updateHeadings() }, { flush: 'post' })
+watch(() => route.path, () => { menuOpen.value = false; sidebarOpen.value = false; openDropdown.value = null; searchOpen.value = false; bookmarkMessage.value = ''; if (mobileOutline.value) mobileOutline.value.open = false; if (readingSettings.value) readingSettings.value.open = false; void updateHeadings() }, { flush: 'post' })
 </script>
 
 <template>
@@ -276,7 +283,7 @@ watch(() => route.path, () => { menuOpen.value = false; sidebarOpen.value = fals
     <main v-if="home" id="main" class="next-home"><Content /></main>
     <div v-else class="next-layout" :class="{ 'is-focus': focus, 'is-menu-open': sidebarOpen }">
       <aside id="lesson-navigation" class="next-sidebar" aria-label="课程目录"><section v-for="part in group" :key="part.text"><h2>{{ part.text }}</h2><a v-for="item in part.items" :key="item.link" :href="href(item.link)" :aria-current="active(item.link) ? 'page' : undefined">{{ item.text }}</a></section></aside>
-      <main id="main" class="next-main"><article class="next-article vp-doc" :style="{ '--reading-size': readingSize + 'px' }" @click="copyCode" @keydown="scrollContentWithKeyboard"><div class="next-reading-tools"><div class="next-reading-actions"><button type="button" class="next-focus" :aria-pressed="focus" @click="focus = !focus">{{ focus ? '退出专注' : '专注阅读' }}</button><details ref="readingSettings" class="next-reading-settings"><summary>阅读设置</summary><div class="next-reading-settings__panel"><span>正文字号</span><div class="next-reading-sizes" role="group" aria-label="正文字号"><button v-for="size in readingSizes" :key="size" type="button" :aria-pressed="readingSize === size" @click="setReadingSize(size)">{{ size }}<span class="sr-only"> 像素</span></button></div><small>保存在此浏览器</small></div></details></div><span v-if="lessonPosition" class="next-position" :data-lesson-index="lessonPosition.index" :data-lesson-total="lessonPosition.total">本专题第 {{ lessonPosition.index }} / {{ lessonPosition.total }} 篇</span></div><details v-if="headings.length" ref="mobileOutline" class="next-mobile-outline"><summary>本文目录</summary><nav aria-label="本文目录"><a v-for="heading in headings" :key="heading.id" :class="{ sub: heading.level > 2 }" :aria-current="heading.id === activeHeading ? 'location' : undefined" :href="'#' + encodeURIComponent(heading.id)" @click="mobileOutline && (mobileOutline.open = false)">{{ heading.title }}</a></nav></details><Content /><nav v-if="prev || next" class="prev-next" aria-label="课程分页"><a v-if="prev" class="pager-link prev" :href="href(prev.link)"><small>本专题上一篇</small><strong>{{ prev.text }}</strong></a><a v-if="next" class="pager-link next" :href="href(next.link)"><small>本专题下一篇</small><strong>{{ next.text }}</strong></a></nav></article></main>
+      <main id="main" class="next-main"><article class="next-article vp-doc" :style="{ '--reading-size': readingSize + 'px' }" @click="copyCode" @keydown="scrollContentWithKeyboard"><div class="next-reading-tools"><div class="next-reading-actions"><button type="button" class="next-focus" :aria-pressed="focus" @click="focus = !focus">{{ focus ? '退出专注' : '专注阅读' }}</button><details ref="readingSettings" class="next-reading-settings"><summary>阅读设置</summary><div class="next-reading-settings__panel"><span>正文字号</span><div class="next-reading-sizes" role="group" aria-label="正文字号"><button v-for="size in readingSizes" :key="size" type="button" :aria-pressed="readingSize === size" @click="setReadingSize(size)">{{ size }}<span class="sr-only"> 像素</span></button></div><button type="button" class="next-bookmark" @click="bookmarkPage">保存此页，稍后继续</button><small aria-live="polite">{{ bookmarkMessage || '保存在此浏览器' }}</small></div></details></div><span v-if="lessonPosition" class="next-position" :data-lesson-index="lessonPosition.index" :data-lesson-total="lessonPosition.total">本专题第 {{ lessonPosition.index }} / {{ lessonPosition.total }} 篇</span></div><details v-if="headings.length" ref="mobileOutline" class="next-mobile-outline"><summary>本文目录</summary><nav aria-label="本文目录"><a v-for="heading in headings" :key="heading.id" :class="{ sub: heading.level > 2 }" :aria-current="heading.id === activeHeading ? 'location' : undefined" :href="'#' + encodeURIComponent(heading.id)" @click="mobileOutline && (mobileOutline.open = false)">{{ heading.title }}</a></nav></details><Content /><nav v-if="prev || next" class="prev-next" aria-label="课程分页"><a v-if="prev" class="pager-link prev" :href="href(prev.link)"><small>本专题上一篇</small><strong>{{ prev.text }}</strong></a><a v-if="next" class="pager-link next" :href="href(next.link)"><small>本专题下一篇</small><strong>{{ next.text }}</strong></a></nav></article></main>
       <aside v-if="headings.length" class="next-outline" aria-label="本文目录"><strong>本文目录</strong><a v-for="heading in headings" :key="heading.id" :class="{ sub: heading.level > 2 }" :aria-current="heading.id === activeHeading ? 'location' : undefined" :href="'#' + encodeURIComponent(heading.id)">{{ heading.title }}</a></aside>
     </div>
     <footer class="next-footer">造与见 · 从想法到第一个真实客户</footer>

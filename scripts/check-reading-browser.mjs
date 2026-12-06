@@ -105,6 +105,33 @@ try {
       const old = originalSize.result?.value
       await call('Runtime.evaluate', { expression: old === null ? `localStorage.removeItem('zaoyujian-reading-size')` : `localStorage.setItem('zaoyujian-reading-size', ${JSON.stringify(old)})` })
     }
+    const originalBookmark = await call('Runtime.evaluate', { returnByValue: true, expression: `localStorage.getItem('zaoyujian-reading-bookmark')` })
+    try {
+      await call('Runtime.evaluate', { expression: `document.querySelector('.next-bookmark').click()` })
+      await delay(100)
+      const saved = await call('Runtime.evaluate', { returnByValue: true, expression: `JSON.parse(localStorage.getItem('zaoyujian-reading-bookmark') || 'null')` })
+      if (saved.result?.value?.path !== '/guide/enterprise-agent-project-brief') failures.push({ route: outlineUrl, issues: ['保存的文章路径错误'] })
+      await call('Page.navigate', { url: site.href })
+      let shown = false
+      for (let attempt = 0; attempt < 20; attempt++) {
+        await delay(200)
+        const state = await call('Runtime.evaluate', { returnByValue: true, expression: `document.querySelector('.resume-reading a')?.getAttribute('href')` })
+        if (state.result?.value === new URL('guide/enterprise-agent-project-brief', site).pathname) { shown = true; break }
+      }
+      if (!shown) failures.push({ route: site.href, issues: ['首页未显示已保存文章'] })
+      await call('Runtime.evaluate', { expression: `document.querySelector('.resume-reading button')?.click()` })
+      await delay(100)
+      const cleared = await call('Runtime.evaluate', { returnByValue: true, expression: `!document.querySelector('.resume-reading') && !localStorage.getItem('zaoyujian-reading-bookmark')` })
+      if (!cleared.result?.value) failures.push({ route: site.href, issues: ['无法清除已保存文章'] })
+      await call('Runtime.evaluate', { expression: `localStorage.setItem('zaoyujian-reading-bookmark', JSON.stringify({path:'//evil.example',title:'invalid'}))` })
+      await call('Page.reload')
+      await delay(500)
+      const invalid = await call('Runtime.evaluate', { returnByValue: true, expression: `!document.querySelector('.resume-reading')` })
+      if (!invalid.result?.value) failures.push({ route: site.href, issues: ['非法文章路径被接受'] })
+    } finally {
+      const old = originalBookmark.result?.value
+      await call('Runtime.evaluate', { expression: old === null ? `localStorage.removeItem('zaoyujian-reading-bookmark')` : `localStorage.setItem('zaoyujian-reading-bookmark', ${JSON.stringify(old)})` })
+    }
   }
 } finally {
   socket.close()

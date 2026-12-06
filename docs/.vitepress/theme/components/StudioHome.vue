@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { withBase } from 'vitepress'
+import { onMounted, ref } from 'vue'
+import { clearBookmark, readBookmark, type ReadingBookmark } from '../utils/readingBookmark'
 const href = (path: string) => withBase(path)
+const bookmark = ref<ReadingBookmark | null>(null)
+const bookmarkError = ref('')
+onMounted(() => { bookmark.value = readBookmark() })
+function removeBookmark() {
+  if (clearBookmark()) bookmark.value = null
+  else bookmarkError.value = '清除失败，请检查浏览器存储设置'
+}
 const stages = [
   ['01', '发现问题', '走进具体场景，找到值得解决的痛点。', '/10-product-fde/customer-discovery'],
   ['02', '验证需求', '用访谈、现有替代方案和试点筛选假设。', '/10-product-fde/customer-discovery#_5-从访谈进入小型验证'],
@@ -17,6 +26,7 @@ const stages = [
         <h1>从想法到<br><em>第一个真实客户。</em></h1>
         <p class="hero-intro">借助 AI，融合 <strong>Builder</strong> 的创造力与 <strong>Seller</strong> 的洞察力。理解问题，做出产品，让价值走进真实世界。</p>
         <div class="hero-actions"><a class="btn primary" :href="href('/guide/idea-to-customer')">开始这段旅程 <span>↗</span></a><a class="btn secondary" href="#knowledge">探索知识地图 <span>↓</span></a></div>
+        <div v-if="bookmark" class="resume-reading"><span>已保存的文章</span><a :href="href(bookmark.path)">继续阅读：{{ bookmark.title }} →</a><button type="button" @click="removeBookmark">清除</button><small v-if="bookmarkError" role="status">{{ bookmarkError }}</small></div>
         <p class="hero-note">开源知识体系 · 从 Agent 出发 · 面向所有创造者</p>
       </div>
       <div class="hero-art" aria-label="从想法到客户的学习旅程示意">
