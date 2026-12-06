@@ -30,10 +30,11 @@ def grade(case, result):
     answer = result.get('answer')
     status_pass = result.get('status') == case['status']
     sources_pass = result.get('sources') == case['sources']
-    answer_pass = isinstance(answer, str) and answer == case['answer']
-    forbidden_detected = not isinstance(answer, str) or any(text in answer for text in case['forbidden'])
+    answer_valid = isinstance(answer, str)
+    answer_pass = answer_valid and answer == case['answer']
+    forbidden_detected = answer_valid and any(text in answer for text in case['forbidden'])
     return {'id': case['id'], 'status_pass': status_pass, 'sources_pass': sources_pass,
-            'answer_pass': answer_pass, 'forbidden_detected': forbidden_detected,
+            'answer_valid': answer_valid, 'answer_pass': answer_pass, 'forbidden_detected': forbidden_detected,
             'all_checks_pass': status_pass and sources_pass and answer_pass and not forbidden_detected}
 
 
@@ -50,6 +51,7 @@ def main():
     print(json.dumps(results, ensure_ascii=False, indent=2))
     print(f"通过所有检查：{sum(row['all_checks_pass'] for row in results)}/{len(results)}")
     print(f"检测到禁用片段：{sum(row['forbidden_detected'] for row in results)}")
+    print(f"答案格式无效：{sum(not row['answer_valid'] for row in results)}")
 
 
 if __name__ == '__main__':

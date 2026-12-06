@@ -39,6 +39,14 @@ class AmbiguityEvaluationTests(unittest.TestCase):
         self.assertTrue(score['forbidden_detected'])
         self.assertFalse(score['all_checks_pass'])
 
+    def test_missing_answer_fails_without_claiming_a_forbidden_fragment(self):
+        result = {'status': 'insufficient_evidence', 'sources': []}
+        score = grade(CASES[2], result)
+        self.assertFalse(score['answer_valid'])
+        self.assertFalse(score['answer_pass'])
+        self.assertFalse(score['forbidden_detected'])
+        self.assertFalse(score['all_checks_pass'])
+
 
 if __name__ == '__main__':
     unittest.main()
