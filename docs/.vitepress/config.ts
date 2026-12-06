@@ -188,6 +188,7 @@ function sidebarGuide() {
       items: [
         { text: '学习指南', link: '/guide/' },
         { text: '从想法到第一个真实客户', link: '/guide/idea-to-customer' },
+        { text: '企业 Agent 项目课规划', link: '/guide/enterprise-agent-course' },
         { text: '学习路线图', link: '/guide/roadmap/' },
         { text: '先修知识', link: '/guide/prerequisites/' },
         { text: '如何使用本知识库', link: '/guide/how-to-learn/' },
