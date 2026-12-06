@@ -29,11 +29,12 @@ for (const file of await allHtml(output)) {
   }).filter(Boolean)
   const links = {}
   for (const match of nav.matchAll(/<a\b[^>]*class="[^"]*pager-link (prev|next)[^"]*"[^>]*href="([^"]+)"/g)) links[match[1]] = normalizedLink(match[2])
-  pages.set(route(file), { links, entries, file })
+  const position = html.match(/data-lesson-index="(\d+)"\s+data-lesson-total="(\d+)"/)
+  pages.set(route(file), { links, entries, file, position: position ? [Number(position[1]), Number(position[2])] : null })
 }
 const errors = []
 let edges = 0
-for (const [current, { links, entries }] of pages) {
+for (const [current, { links, entries, position }] of pages) {
   const matches = entries.map((entry, index) => entry.current ? index : -1).filter(index => index >= 0)
   const matchingPaths = entries.filter(entry => entry.path === current)
   if (matchingPaths.length > 1) errors.push(`${current}: 课程目录中重复收录当前页面`)
@@ -41,11 +42,15 @@ for (const [current, { links, entries }] of pages) {
   if (matches.length > 1) errors.push(`${current}: 课程目录存在多个当前项`)
   if (matches.length === 1) {
     const index = matches[0]
+    if (!position || position[0] !== index + 1 || position[1] !== entries.length) errors.push(`${current}: 专题位置与课程目录不一致`)
     if (entries[index].path !== current) errors.push(`${current}: 当前目录项指向 ${entries[index].path}`)
     for (const [direction, expected] of [['prev', entries[index - 1]?.path], ['next', entries[index + 1]?.path]]) {
       if (links[direction] !== expected) errors.push(`${current} ${direction}: ${links[direction] ?? '空'}，课程目录中的相邻项为 ${expected ?? '空'}`)
     }
-  } else if (Object.keys(links).length) errors.push(`${current}: 有分页链接，但课程目录没有当前项`)
+  } else {
+    if (position) errors.push(`${current}: 未收录当前页却显示专题位置`)
+    if (Object.keys(links).length) errors.push(`${current}: 有分页链接，但课程目录没有当前项`)
+  }
   for (const [direction, target] of Object.entries(links)) {
     edges++
     const other = pages.get(target)
