@@ -87,6 +87,24 @@ try {
     await delay(100)
     const panel = await call('Runtime.evaluate', { returnByValue: true, expression: `!!document.querySelector('.next-topnav .wechat-rail__panel img')` })
     if (!menu.result?.value || !wechat.result?.value || !panel.result?.value) failures.push({ route: outlineUrl, issues: ['手机导航中的公众号入口不可用'] })
+    const originalSize = await call('Runtime.evaluate', { returnByValue: true, expression: `localStorage.getItem('zaoyujian-reading-size')` })
+    try {
+      await call('Runtime.evaluate', { expression: `(() => { document.querySelector('.next-reading-settings').open = true; [...document.querySelectorAll('.next-reading-sizes button')].find(b => b.textContent.trim().startsWith('20'))?.click() })()` })
+      await delay(200)
+      const size = await call('Runtime.evaluate', { returnByValue: true, expression: `({article:getComputedStyle(document.querySelector('.next-article')).fontSize, code:getComputedStyle(document.querySelector('.next-article pre')).fontSize, saved:localStorage.getItem('zaoyujian-reading-size')})` })
+      if (size.result?.value?.article !== '20px' || size.result?.value?.code !== '14px' || size.result?.value?.saved !== '20') failures.push({ route: outlineUrl, issues: ['字号设置未正确应用或影响代码'] })
+      await call('Page.reload')
+      let restored = false
+      for (let attempt = 0; attempt < 20; attempt++) {
+        await delay(200)
+        const state = await call('Runtime.evaluate', { returnByValue: true, expression: `document.querySelector('.next-article') && getComputedStyle(document.querySelector('.next-article')).fontSize === '20px'` })
+        if (state.result?.value) { restored = true; break }
+      }
+      if (!restored) failures.push({ route: outlineUrl, issues: ['刷新后字号未恢复'] })
+    } finally {
+      const old = originalSize.result?.value
+      await call('Runtime.evaluate', { expression: old === null ? `localStorage.removeItem('zaoyujian-reading-size')` : `localStorage.setItem('zaoyujian-reading-size', ${JSON.stringify(old)})` })
+    }
   }
 } finally {
   socket.close()
