@@ -41,7 +41,7 @@ cd examples/enterprise-agent-lab
 python3 server.py
 ```
 
-保持这个终端运行，在另一个终端执行：
+保持这个终端运行，在**另一个以仓库根目录为当前位置的终端**执行：
 
 ```bash
 cd examples/enterprise-agent-lab
@@ -49,7 +49,15 @@ python3 walkthrough.py
 python3 -m unittest test_server -v
 ```
 
-记录以下证据：知识查询是否返回资料引用；审核前能否提交；审核后第一次提交和重复提交是否返回同一工单 ID；第二次结果的 `replayed` 是否为 `True`。工单 ID 每次运行不同，不需要与他人一致。运行结束按 `Ctrl+C` 停止服务。
+记录以下证据：知识查询是否返回资料引用；审核前能否提交；审核后第一次提交和重复提交是否返回同一工单 ID；第二次结果的 `replayed` 是否为 `True`。工单 ID 每次运行不同，不需要与他人一致。
+
+`walkthrough.py` 只展示审核后的正常提交和重放，**不会尝试审核前提交**。后面的测试会单独验证这条拒绝路径；想聚焦观察它，可以在同一目录运行：
+
+```bash
+python3 -m unittest test_server.ApiTests.test_approval_and_replay_do_not_duplicate_ticket -v
+```
+
+该测试使用临时数据库和独立端口，断言审核前提交返回 HTTP 403，批准后重放不创建第二张工单；终端的 `OK` 表示这些断言通过，不会逐条打印 HTTP 状态。也可以打开该测试源码查看断言。运行结束按 `Ctrl+C` 停止第一个终端的演示服务。
 
 这是一条本机教学链路：固定演示身份、SQLite 和模拟工单都不能代替真实身份认证、业务系统接入或生产安全控制。不要把服务暴露到公网，也不要导入客户资料。
 
@@ -63,7 +71,7 @@ python3 -m unittest test_server -v
 
 ## 任务 3：记录一个失败，再验证它是否被掩盖
 
-先运行另一个独立的离线评估：
+先打开一个**以仓库根目录为当前位置的新终端**，运行另一个独立的离线评估（上一任务的第二个终端已经进入 `examples/enterprise-agent-lab`，不要在其中直接执行下面的相对路径）：
 
 ```bash
 cd examples/knowledge-assistant-eval
