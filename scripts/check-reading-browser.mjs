@@ -60,6 +60,28 @@ try {
     blocks += result?.blocks.length || 0; tables += result?.tables.length || 0
     if (issues.length) { failures.push({ route, issues: [...new Set(issues)] }); console.log(`✗ ${route}：${[...new Set(issues)].join('、')}`) }
   }
+  // Exercise the live outline on a long page at desktop size, not just its static markup.
+  await call('Emulation.setDeviceMetricsOverride', { width: 1440, height: 800, deviceScaleFactor: 1, mobile: false })
+  const outlineUrl = new URL('guide/enterprise-agent-project-brief.html', site).href
+  await call('Page.navigate', { url: outlineUrl })
+  let ready = false
+  for (let attempt = 0; attempt < 30; attempt++) {
+    await delay(200)
+    const state = await call('Runtime.evaluate', { returnByValue: true, expression: `location.href === ${JSON.stringify(outlineUrl)} && document.readyState === 'complete' && document.querySelectorAll('.next-outline a').length > 2` })
+    if (state.result?.value) { ready = true; break }
+  }
+  if (!ready) failures.push({ route: outlineUrl, issues: ['目录未加载'] })
+  else {
+    const scrolled = await call('Runtime.evaluate', { returnByValue: true, expression: `(() => { const h = document.querySelector('.next-article h2[id]'); if (!h) return ''; const top = h.getBoundingClientRect().top + scrollY; const header = document.querySelector('.next-header').getBoundingClientRect().bottom; scrollTo(0, top - header - 20); return h.id })()` })
+    await delay(300)
+    const current = await call('Runtime.evaluate', { returnByValue: true, expression: `(() => { const a = document.querySelector('.next-outline a[aria-current="location"]'); return a ? decodeURIComponent(a.hash.slice(1)) : '' })()` })
+    if (!scrolled.result?.value || current.result?.value !== scrolled.result.value) failures.push({ route: outlineUrl, issues: ['滚动后目录未标记当前章节'] })
+    await call('Emulation.setDeviceMetricsOverride', { width: 390, height: 800, deviceScaleFactor: 1, mobile: true })
+    await call('Runtime.evaluate', { expression: `(() => { const h = document.querySelector('.next-article h2[id]'); const top = h.getBoundingClientRect().top + scrollY; const header = document.querySelector('.next-header').getBoundingClientRect().bottom; scrollTo(0, top - header - 20) })()` })
+    await delay(300)
+    const mobile = await call('Runtime.evaluate', { returnByValue: true, expression: `(() => { const a = document.querySelector('.next-mobile-outline a[aria-current="location"]'); return a ? decodeURIComponent(a.hash.slice(1)) : '' })()` })
+    if (mobile.result?.value !== scrolled.result?.value) failures.push({ route: outlineUrl, issues: ['手机目录未标记当前章节'] })
+  }
 } finally {
   socket.close()
   await fetch(`${debug}/json/close/${tab.id}`).catch(() => {})
