@@ -81,6 +81,12 @@ try {
     await delay(300)
     const mobile = await call('Runtime.evaluate', { returnByValue: true, expression: `(() => { const a = document.querySelector('.next-mobile-outline a[aria-current="location"]'); return a ? decodeURIComponent(a.hash.slice(1)) : '' })()` })
     if (mobile.result?.value !== scrolled.result?.value) failures.push({ route: outlineUrl, issues: ['手机目录未标记当前章节'] })
+    const menu = await call('Runtime.evaluate', { returnByValue: true, expression: `(() => { const nav = document.querySelector('.next-topnav'); const rail = nav?.querySelector('.wechat-rail'); const hiddenBefore = rail && getComputedStyle(rail).display !== 'none' && getComputedStyle(nav).display === 'none'; document.querySelector('.next-mobile-menu')?.click(); return !!hiddenBefore })()` })
+    await delay(100)
+    const wechat = await call('Runtime.evaluate', { returnByValue: true, expression: `(() => { const button = document.querySelector('.next-topnav .wechat-rail__trigger'); if (!button || !button.getClientRects().length) return false; button.click(); return true })()` })
+    await delay(100)
+    const panel = await call('Runtime.evaluate', { returnByValue: true, expression: `!!document.querySelector('.next-topnav .wechat-rail__panel img')` })
+    if (!menu.result?.value || !wechat.result?.value || !panel.result?.value) failures.push({ route: outlineUrl, issues: ['手机导航中的公众号入口不可用'] })
   }
 } finally {
   socket.close()

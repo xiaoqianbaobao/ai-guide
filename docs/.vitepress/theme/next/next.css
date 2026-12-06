@@ -78,6 +78,9 @@ html { scroll-behavior:smooth; } body { margin:0; font-family:var(--vp-font-fami
 .next-mobile-outline { display:none; }
 @media (max-width: 1100px) {
   .next-topnav.is-open { max-height:calc(100vh - 64px); overflow-y:auto; }
+  .next-topnav .wechat-rail { position:relative; top:auto; right:auto; bottom:auto; flex-wrap:wrap; max-width:100%; }
+  .next-topnav .wechat-rail__trigger { flex-direction:row; width:auto; min-height:42px; padding:8px 12px; font-size:13px; }
+  .next-topnav .wechat-rail__trigger svg { width:20px; height:20px; }
   .next-mobile-outline { display:block; margin:16px 0; border:1px solid var(--next-border); border-radius:6px; background:var(--next-bg); }
   .next-mobile-outline summary { padding:10px 12px; cursor:pointer; font-weight:600; }
   .next-mobile-outline nav { max-height:40vh; overflow:auto; padding:0 12px 10px; }

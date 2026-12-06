@@ -254,6 +254,7 @@ watch(() => route.path, () => { menuOpen.value = false; sidebarOpen.value = fals
           <a v-if="item.link" :href="href(item.link)">{{ item.text }}</a>
           <div v-else class="next-dropdown"><button type="button" class="next-dropdown-trigger" :aria-expanded="openDropdown === item.text" @click="openDropdown = openDropdown === item.text ? null : item.text">{{ item.text }} <span aria-hidden="true">⌄</span></button><div v-if="openDropdown === item.text" class="next-dropdown-panel"><a v-for="child in item.items" :key="child.link" :href="href(child.link)">{{ child.text }}</a></div></div>
         </template>
+        <WechatRail v-if="!home" />
       </nav>
       <div class="next-header-actions"><button ref="searchButton" type="button" @click="toggleSearch" :aria-expanded="searchOpen" aria-keyshortcuts="Control+K Meta+K">搜索</button><button type="button" @click="isDark = !isDark" :aria-label="appearanceReady && isDark ? '切换浅色模式' : '切换深色模式'">{{ appearanceReady && isDark ? '☼' : '☾' }}</button><button class="next-mobile-menu" type="button" :aria-expanded="menuOpen" aria-controls="site-navigation" @click="menuOpen = !menuOpen; sidebarOpen = false; openDropdown = null; searchOpen = false">导航</button><button v-if="!home && group.length" class="next-mobile-lessons" type="button" :aria-expanded="sidebarOpen" aria-controls="lesson-navigation" @click="sidebarOpen = !sidebarOpen; focus = false; menuOpen = false; openDropdown = null; searchOpen = false">课程</button></div>
     </header>
@@ -264,6 +265,6 @@ watch(() => route.path, () => { menuOpen.value = false; sidebarOpen.value = fals
       <main id="main" class="next-main"><article class="next-article vp-doc" @click="copyCode" @keydown="scrollContentWithKeyboard"><button type="button" class="next-focus" :aria-pressed="focus" @click="focus = !focus">{{ focus ? '退出专注' : '专注阅读' }}</button><details v-if="headings.length" ref="mobileOutline" class="next-mobile-outline"><summary>本文目录</summary><nav aria-label="本文目录"><a v-for="heading in headings" :key="heading.id" :class="{ sub: heading.level > 2 }" :aria-current="heading.id === activeHeading ? 'location' : undefined" :href="'#' + encodeURIComponent(heading.id)" @click="mobileOutline && (mobileOutline.open = false)">{{ heading.title }}</a></nav></details><Content /><nav v-if="prev || next" class="prev-next" aria-label="课程分页"><a v-if="prev" class="pager-link prev" :href="href(prev.link)"><small>本专题上一篇</small><strong>{{ prev.text }}</strong></a><a v-if="next" class="pager-link next" :href="href(next.link)"><small>本专题下一篇</small><strong>{{ next.text }}</strong></a></nav></article></main>
       <aside v-if="headings.length" class="next-outline" aria-label="本文目录"><strong>本文目录</strong><a v-for="heading in headings" :key="heading.id" :class="{ sub: heading.level > 2 }" :aria-current="heading.id === activeHeading ? 'location' : undefined" :href="'#' + encodeURIComponent(heading.id)">{{ heading.title }}</a></aside>
     </div>
-    <footer class="next-footer">造与见 · 从想法到第一个真实客户</footer><WechatRail v-if="!home" />
+    <footer class="next-footer">造与见 · 从想法到第一个真实客户</footer>
   </div>
 </template>
