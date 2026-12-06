@@ -39,6 +39,19 @@ class EntitlementTests(unittest.TestCase):
         self.lab.apply_snapshot('o1', 100, 'CNY', 'refunded', 2)
         self.assertTrue(self.lab.has_access('alice', 'course'))
 
+    def test_higher_version_cannot_silently_reverse_refund(self):
+        self.lab.apply_snapshot('o1', 100, 'CNY', 'paid', 1)
+        self.lab.apply_snapshot('o1', 100, 'CNY', 'refunded', 2)
+        with self.assertRaises(ValueError):
+            self.lab.apply_snapshot('o1', 100, 'CNY', 'paid', 3)
+        self.assertFalse(self.lab.has_access('alice', 'course'))
+
+    def test_higher_version_cannot_return_paid_order_to_pending(self):
+        self.lab.apply_snapshot('o1', 100, 'CNY', 'paid', 1)
+        with self.assertRaises(ValueError):
+            self.lab.apply_snapshot('o1', 100, 'CNY', 'pending', 2)
+        self.assertTrue(self.lab.has_access('alice', 'course'))
+
 
 if __name__ == '__main__':
     unittest.main()

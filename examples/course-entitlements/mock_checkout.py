@@ -30,6 +30,12 @@ class Lab:
                 if state != row[2]:
                     raise ValueError('conflicting version')
                 return False
+            # This lab models full refunds as terminal. Unexpected reversals
+            # need reconciliation rather than silently restoring access.
+            if state not in {'pending': {'pending', 'paid', 'refunded'},
+                             'paid': {'paid', 'refunded'},
+                             'refunded': {'refunded'}}[row[2]]:
+                raise ValueError('unexpected state transition')
             db.execute('UPDATE orders SET state = ?, version = ? WHERE id = ?', (state, version, order))
             return True
 
