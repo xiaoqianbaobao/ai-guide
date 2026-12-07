@@ -66,6 +66,7 @@ module: agent
 | 草稿修改或批准过期 | `test_modified_draft_cannot_use_old_approval`、`test_expiry_rejects_new_write_but_not_replay_of_completed_write` | 跨服务部署时验证审批与实际操作参数的绑定 |
 | 外部提交准备与取消 | `test_external_prepare`：固定已批准版本和操作 ID；未发送的意图可由同租户审核人取消，旧 ID 不能复用 | 无真实身份或对外 HTTP 入口；重放不会延长审批，未知状态不可当作未发送取消 |
 | 下游写入后响应丢失 | `test_external_delivery`：已批准意图接入本机模拟 HTTP 服务，响应丢失后按同一 ID 对账 | 仅领取资格时检查批准时效，网络发送时可能已过期；真实下游合同、身份、租约和人工对账仍需实现 |
+| 下游写入时批准过期 | `test_authorized_downstream`：另一份独立本地模拟在写入边界检查签名和有效期，并验证过期后已完成操作的重放 | 该示例没有接入前一行的 HTTP 发送链路，也没有真实身份、撤销或密钥轮换；不能证明整条跨服务流程安全 |
 
 在仓库根目录分别运行两组离线测试；每组使用独立临时数据库，不连接真实业务服务：
 
@@ -85,7 +86,7 @@ cd examples/enterprise-agent-lab
 python3 course_check.py
 ```
 
-程序使用虚构数据、临时数据库和本机模拟服务，运行多个独立测试，再输出 JSON 报告。正常情况下，`tests` 的失败、错误和跳过数均为 0，`expected_comparison_observed` 为 `true`。对照部分的基线开发任务应为 3/4，候选方案为 4/4；**候选方案的 `challenge_passed` 应为 `false`**：这是有意保留的误召回反例，并不意味着检查程序出错。检测到的越权数只反映练习中预设的检查，不能证明不存在其他泄露。
+程序使用虚构数据、临时数据库和本机模拟服务，运行多个独立测试，再输出 JSON 报告，其中包括模拟下游写入时效的 `test_authorized_downstream`。正常情况下，`tests` 的失败、错误和跳过数均为 0，`expected_comparison_observed` 为 `true`。对照部分的基线开发任务应为 3/4，候选方案为 4/4；**候选方案的 `challenge_passed` 应为 `false`**：这是有意保留的误召回反例，并不意味着检查程序出错。检测到的越权数只反映练习中预设的检查，不能证明不存在其他泄露。
 
 报告可重定向保存，例如 `python3 course_check.py > course-report.json`；如果命令退出状态非零，请先查看错误或失败详情。需要复现时，还应另外记录 Python 版本和仓库版本（`git rev-parse --short HEAD`）。这是一组相互独立的离线练习，不是完整的跨服务端到端验收；也没有连接真实模型、身份系统或客户环境。上面单独列出的跨服务恢复测试仍需另行运行。
 
