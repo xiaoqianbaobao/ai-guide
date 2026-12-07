@@ -362,8 +362,19 @@ python3 -m unittest test_authorized_downstream -v
 
 ```bash
 cd examples/enterprise-agent-lab
+python3 authorized_walkthrough.py
 python3 -m unittest test_authorized_delivery -v
 ```
+
+第一条命令打印三行 JSON；每行使用新的临时数据库：
+
+| `scenario` | `after_send` | `downstream_record_exists` | `after_reconcile` | 观察重点 |
+| --- | --- | --- | --- | --- |
+| `normal` | `confirmed` | `true` | `confirmed` | 已写入且内容对账一致 |
+| `expired` | `unknown` | `false` | `unknown` | 模拟下游拒绝到期的首次写入；调用方仍保守保留未知 |
+| `lost_response` | `unknown` | `true` | `confirmed` | 模拟写入后响应丢失，再读取记录确认结果 |
+
+示例里的 `downstream_record_exists` 是教学代码直接查看本地模拟数据库的结果，不是调用方实际收到的可信回执。在真实网络中，一次查询不到记录并不能排除请求仍在途中或稍后写入；不要据此直接重新提交。程序源码可看 [authorized_walkthrough.py](https://github.com/xiaoqianbaobao/ai-guide/blob/main/examples/enterprise-agent-lab/authorized_walkthrough.py)。
 
 按测试逐一观察：正常写入并对账后为 `confirmed`；领取后、写入前到期时不创建工单，调用方保留 `unknown`；已经写入但响应丢失时，即使随后过期，也可对账确认已有结果。另有错误签名、查询超时、下游存储内容不一致与并发领取的测试。向下取整虽然不会延长期限，也可能**提前不足一秒拒绝**：原截止时间为 `1300.75` 时，签名期限为 `1300`，测试在 `1300.1` 验证了这种取舍。是否允许提前拒绝需要业务方确认。测试使用独立临时数据库和可控制时钟，不需要密钥或网络。
 
