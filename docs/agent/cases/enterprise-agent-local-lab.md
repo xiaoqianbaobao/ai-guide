@@ -25,19 +25,42 @@ HTTP 服务仅监听 `127.0.0.1`，使用 Python 标准库和本地 SQLite，不
 
 ## 2. 启动并跑通一次
 
-获取本项目源码后，在仓库根目录打开一个终端：
+### 首次获取源码
+
+以下命令适用于 macOS、Linux 或 Windows 的 Git Bash。先确认已经安装 Git 和 Python 3.10 或更新版本：
+
+```bash
+git --version
+python3 --version
+```
+
+如果 Windows 的 Git Bash 中 `python3` 不可用，请根据本机 Python 安装方式使用可用的 Python 3 命令替换下文的 `python3`。下面将仓库下载到用户目录的 `ai-guide` 文件夹；若该文件夹已存在，请选择其他不存在的目录名，或使用已有的仓库，不要覆盖现有文件。
+
+```bash
+git clone https://github.com/xiaoqianbaobao/ai-guide.git ~/ai-guide
+cd ~/ai-guide
+```
+
+如果网络无法访问 GitHub，请先检查网络或使用自己已有的仓库副本。以下步骤只需要 Python 标准库，不需要安装网站的 Node.js 依赖。
+
+### 启动服务和演示
+
+在刚才的终端，从仓库根目录启动服务：
 
 ```bash
 cd examples/enterprise-agent-lab
 python3 server.py
 ```
 
-保持服务运行，另开终端并进入同一个目录：
+保持服务运行，另开一个终端。如果刚才使用的是上面的下载路径，执行：
 
 ```bash
+cd ~/ai-guide/examples/enterprise-agent-lab
 python3 walkthrough.py
 python3 -m unittest -v
 ```
+
+如果源码位于其他位置，请将 `~/ai-guide` 换成实际路径。若服务提示端口已被占用，先确认是否有其他本地程序正在使用 8765，再停止自己启动的旧服务或在空闲环境运行；不要向不明服务发送教学请求。若演示提示连接被拒绝，检查第一个终端的服务是否仍在运行，以及两个终端是否使用了同一台机器。
 
 也可以在本机浏览器打开 [http://127.0.0.1:8765](http://127.0.0.1:8765)，依次点击“查询”“创建草稿”“读取草稿”“批准已查看版本”和“提交工单”；再点一次提交，观察重放结果。这个地址只在你的本地服务启动后有效。
 

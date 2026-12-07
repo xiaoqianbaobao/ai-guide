@@ -83,7 +83,7 @@ description: 通过一份可填写的任务书，串联客户问题、离线企�
 
 ## 任务 2：运行并观察一条闭环
 
-先阅读[本地企业助手闭环](../agent/cases/enterprise-agent-local-lab)。获取仓库源码后，在项目根目录的终端运行：
+先阅读[本地企业助手闭环](../agent/cases/enterprise-agent-local-lab#首次获取源码)，按其中的步骤安装所需工具并获取仓库源码。下面假设当前终端位于仓库根目录：
 
 ```bash
 cd examples/enterprise-agent-lab
