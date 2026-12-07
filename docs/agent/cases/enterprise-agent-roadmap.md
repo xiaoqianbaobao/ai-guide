@@ -76,6 +76,19 @@ cd ../cross-service-recovery
 python3 -m unittest test_http_recovery -v
 ```
 
+### 一次生成本地检查记录
+
+如果想先快速检查本地企业助手的多个练习，可以在仓库根目录运行：
+
+```bash
+cd examples/enterprise-agent-lab
+python3 course_check.py
+```
+
+程序使用虚构数据、临时数据库和本机模拟服务，运行多个独立测试，再输出 JSON 报告。正常情况下，`tests` 的失败、错误和跳过数均为 0，`expected_comparison_observed` 为 `true`。对照部分的基线开发任务应为 3/4，候选方案为 4/4；**候选方案的 `challenge_passed` 应为 `false`**：这是有意保留的误召回反例，并不意味着检查程序出错。检测到的越权数只反映练习中预设的检查，不能证明不存在其他泄露。
+
+报告可重定向保存，例如 `python3 course_check.py > course-report.json`；如果命令退出状态非零，请先查看错误或失败详情。需要复现时，还应另外记录 Python 版本和仓库版本（`git rev-parse --short HEAD`）。这是一组相互独立的离线练习，不是完整的跨服务端到端验收；也没有连接真实模型、身份系统或客户环境。上面单独列出的跨服务恢复测试仍需另行运行。
+
 如果测试失败，先记录失败用例、Python 版本与错误，再判断是环境、演示代码还是假设变化；不要把某次绿色结果外推为生产安全保证。更多细节见[本地企业助手闭环](./enterprise-agent-local-lab)、[只读模型工具循环](./enterprise-agent-model-tool-loop)和[跨服务写入与对账](./cross-service-write-recovery)。
 
 ## 实施顺序

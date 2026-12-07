@@ -110,6 +110,8 @@ python3 -m unittest test_server.ApiTests.test_approval_and_replay_do_not_duplica
 
 这是一条本机教学链路：固定演示身份、SQLite 和模拟工单都不能代替真实身份认证、业务系统接入或生产安全控制。不要把服务暴露到公网，也不要导入客户资料。
 
+完成演示后，也可按照[实战路线中的本地检查](../agent/cases/enterprise-agent-roadmap#一次生成本地检查记录)运行多个独立练习并保存报告。报告用于记录教学环境中的测试结果，不能替代下面的失败分析和客户共同确认的试点验收。
+
 ### 交付物 2：演示记录
 
 | 步骤 | 我观察到的结果 | 证据位置 | 还不能证明什么 |
