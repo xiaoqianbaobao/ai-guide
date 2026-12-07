@@ -22,6 +22,7 @@ description: 精选课程、官方教程和书籍，为每一项资源给出学�
 
 - [Anthropic：长任务应用的 Harness 设计](https://www.anthropic.com/research/harness-design-long-running-apps)：研究跨会话交接、生成与评价的组织。配合本站 [Agent 工程闭环](../05-tools-frameworks/agent-engineering-loop)阅读，写出一次中断恢复所需的状态。
 - [Anthropic：Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)：理解任务、轨迹、评分和环境的作用。结合 [线上评估与回归](../06-eval-evolution/production-evaluation-loop)设计一个可复现的失败样本。
+- [DeepLearning.AI：Evaluating AI Agents](https://www.deeplearning.ai/courses/evaluating-ai-agents/)：课程页面列出视频、代码示例，以及轨迹和组件评估的章节。可结合本站[企业知识助手评估](../agent/cases/knowledge-assistant-evaluation#视频课程配套练习-把结果和过程分开)做一次对照；页面可能要求注册，访问、费用及练习权益以课程方当前说明为准。本站依据公开目录选读，未逐课验证视频及环境；页面目录核验于 2026-12-07。
 - [OpenAI：Agent Improvement Loop](https://developers.openai.com/cookbook/examples/agents_sdk/agent_improvement_loop)：查看轨迹和反馈如何转成回归评估。运行前核对依赖、外部服务与费用。
 - [OpenAI：AI app development — Concept to production](https://developers.openai.com/tracks/ai-application-development)：面向有开发基础的读者，按基础、构建、评估和优化组织官方指南与视频。页面是学习资源导航，不是一套已替你完成生产验收的项目。先看评估部分，再运行本站[企业 Agent 项目任务书](./enterprise-agent-project-brief)中的离线测试；列出一个当前测试没有覆盖的真实权限或业务失败场景。需要调用 API 的示例须自行确认账户、模型版本和费用，本站离线练习无需密钥。页面结构核验于 2026-12-06。
 
