@@ -43,7 +43,7 @@ try {
     let result
     for (let attempt = 0; attempt < 20; attempt++) {
       await delay(200)
-      const evaluation = await call('Runtime.evaluate', { returnByValue: true, expression: `(() => ({url:location.href,ready:document.readyState,article:!!document.querySelector('.next-article'),pageOverflow:document.documentElement.scrollWidth>innerWidth,blocks:[...document.querySelectorAll('.next-article div[class*="language-"]')].map(b=>{const p=b.querySelector(':scope > pre'),n=b.querySelector('.line-numbers-wrapper'),line=p?.querySelector('.line');return {lang:[...b.classList].find(c=>c.startsWith('language-')),pre:!!p,copy:!!b.querySelector(':scope > button.copy'),copyLabel:b.querySelector(':scope > button.copy')?.getAttribute('aria-label'),overflow:p?.scrollWidth>p?.clientWidth+1,tab:p?.getAttribute('tabindex'),numberOffset:n&&line&&n.getBoundingClientRect().height?Math.abs(n.getBoundingClientRect().top-line.getBoundingClientRect().top):null}}),tables:[...document.querySelectorAll('.next-article table')].map(t=>({overflow:t.scrollWidth>t.clientWidth+1,tab:t.getAttribute('tabindex')}))}))()` })
+      const evaluation = await call('Runtime.evaluate', { returnByValue: true, expression: `(() => ({url:location.href,ready:document.readyState,article:!!document.querySelector('.next-article'),pageOverflow:document.documentElement.scrollWidth>innerWidth,blocks:[...document.querySelectorAll('.next-article div[class*="language-"]')].map(b=>{const p=b.querySelector(':scope > pre'),n=b.querySelector('.line-numbers-wrapper'),line=p?.querySelector('.line');return {lang:[...b.classList].find(c=>c.startsWith('language-')),pre:!!p,copy:!!b.querySelector(':scope > button.copy'),copyLabel:b.querySelector(':scope > button.copy')?.getAttribute('aria-label'),overflow:p?.scrollWidth>p?.clientWidth+1,tab:p?.getAttribute('tabindex'),numberOffset:n&&line&&n.getBoundingClientRect().height?Math.abs(n.getBoundingClientRect().top-line.getBoundingClientRect().top):null}}),tables:[...document.querySelectorAll('.next-article table')].map(t=>{const wrap=t.parentElement?.classList.contains('table-container')?t.parentElement:null;const hint=wrap?.querySelector('.table-scroll-hint');const outer=!!wrap&&wrap.scrollWidth>wrap.clientWidth+1;const target=outer?wrap:t;return {overflow:outer||t.scrollWidth>t.clientWidth+1,tab:target.getAttribute('tabindex'),wrapped:!!wrap,hintVisible:!!hint&&getComputedStyle(hint).display!=='none'}})}))()` })
       result = evaluation.result?.value
       // Copy labels are installed on mount and indicate that hydration has run.
       if (result?.url === url && result.ready === 'complete' && result.article && (!result.blocks.length || result.blocks.every(block => block.copyLabel))) break
@@ -56,7 +56,10 @@ try {
       if (block.overflow && block.tab !== '0') issues.push('代码块无法键盘聚焦')
       if (block.numberOffset !== null && block.numberOffset > 4 && block.lang !== 'language-text') issues.push('行号未对齐')
     }
-    for (const table of result?.tables || []) if (table.overflow && table.tab !== '0') issues.push('表格无法键盘聚焦')
+    for (const table of result?.tables || []) {
+      if (table.overflow && table.tab !== '0') issues.push('表格无法键盘聚焦')
+      if (table.wrapped && table.overflow !== table.hintVisible) issues.push('表格滚动提示与溢出状态不一致')
+    }
     blocks += result?.blocks.length || 0; tables += result?.tables.length || 0
     if (issues.length) { failures.push({ route, issues: [...new Set(issues)] }); console.log(`✗ ${route}：${[...new Set(issues)].join('、')}`) }
   }
@@ -81,6 +84,11 @@ try {
     await delay(300)
     const mobile = await call('Runtime.evaluate', { returnByValue: true, expression: `(() => { const a = document.querySelector('.next-mobile-outline a[aria-current="location"]'); return a ? decodeURIComponent(a.hash.slice(1)) : '' })()` })
     if (mobile.result?.value !== scrolled.result?.value) failures.push({ route: outlineUrl, issues: ['手机目录未标记当前章节'] })
+    const tableReady = await call('Runtime.evaluate', { returnByValue: true, expression: `(() => { const w=document.querySelector('.table-container[data-overflowing="true"]'); if(!w)return false; w.scrollLeft=0; w.focus(); return document.activeElement===w && getComputedStyle(w.querySelector('.table-scroll-hint')).display!=='none' })()` })
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 })
+    await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 })
+    const tableMoved = await call('Runtime.evaluate', { returnByValue: true, expression: `document.querySelector('.table-container[data-overflowing="true"]')?.scrollLeft > 0` })
+    if (!tableReady.result?.value || !tableMoved.result?.value) failures.push({ route: outlineUrl, issues: ['手机表格提示或键盘滚动不可用'] })
     const menu = await call('Runtime.evaluate', { returnByValue: true, expression: `(() => { const nav = document.querySelector('.next-topnav'); const rail = nav?.querySelector('.wechat-rail'); const hiddenBefore = rail && getComputedStyle(rail).display !== 'none' && getComputedStyle(nav).display === 'none'; document.querySelector('.next-mobile-menu')?.click(); return !!hiddenBefore })()` })
     await delay(100)
     const wechat = await call('Runtime.evaluate', { returnByValue: true, expression: `(() => { const button = document.querySelector('.next-topnav .wechat-rail__trigger'); if (!button || !button.getClientRects().length) return false; button.click(); return true })()` })

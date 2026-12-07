@@ -109,7 +109,7 @@ async function copyCode(event: MouseEvent) {
 }
 function scrollContentWithKeyboard(event: KeyboardEvent) {
   const target = event.target instanceof HTMLElement ? event.target : null
-  if (!target?.matches('div[class*="language-"] > pre[tabindex="0"], table[tabindex="0"], .mermaid[tabindex="0"]')) return
+  if (!target?.matches('div[class*="language-"] > pre[tabindex="0"], table[tabindex="0"], .table-container[tabindex="0"], .mermaid[tabindex="0"]')) return
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
   target.scrollLeft += event.key === 'ArrowRight' ? 48 : -48
   event.preventDefault()
@@ -153,17 +153,31 @@ function updateCodeScrollability() {
     }
   })
   document.querySelectorAll<HTMLElement>('.next-article table').forEach(table => {
-    if (table.scrollWidth > table.clientWidth + 1) {
-      table.tabIndex = 0
-      if (!table.hasAttribute('aria-label')) {
-        table.setAttribute('aria-label', '表格，可使用方向键水平滚动')
-        table.dataset.scrollLabel = 'true'
+    const container = table.parentElement?.classList.contains('table-container') ? table.parentElement : null
+    const containerOverflow = !!container && container.scrollWidth > container.clientWidth + 1
+    const target = containerOverflow ? container : table
+    const other = containerOverflow ? table : container
+    const overflowing = containerOverflow || table.scrollWidth > table.clientWidth + 1
+    if (container) container.dataset.overflowing = String(overflowing)
+    if (other?.dataset.scrollLabel) {
+      other.removeAttribute('tabindex')
+      other.removeAttribute('aria-label')
+      other.removeAttribute('role')
+      delete other.dataset.scrollLabel
+    }
+    if (overflowing) {
+      target.tabIndex = 0
+      if (!target.hasAttribute('aria-label')) {
+        target.setAttribute('aria-label', '表格，可使用方向键水平滚动')
+        if (target === container) target.setAttribute('role', 'region')
+        target.dataset.scrollLabel = 'true'
       }
     } else {
-      table.removeAttribute('tabindex')
-      if (table.dataset.scrollLabel) {
-        table.removeAttribute('aria-label')
-        delete table.dataset.scrollLabel
+      target.removeAttribute('tabindex')
+      if (target.dataset.scrollLabel) {
+        target.removeAttribute('aria-label')
+        target.removeAttribute('role')
+        delete target.dataset.scrollLabel
       }
     }
   })

@@ -45,6 +45,16 @@ export default defineConfig({
     theme: { light: 'github-light', dark: 'github-dark-high-contrast' },
     config(md) {
       md.use(mathjax3)
+      // Wrap Markdown tables at render time so overflow hints do not mutate Vue's DOM after hydration.
+      const tableOpen = md.renderer.rules.table_open
+      const tableClose = md.renderer.rules.table_close
+      md.renderer.rules.table_open = (tokens, index, options, env, renderer) => {
+        let columns = 0
+        for (let i = index + 1; i < tokens.length && tokens[i].type !== 'thead_close'; i++) if (tokens[i].type === 'th_open') columns++
+        return `<div class="table-container" data-columns="${columns}"><span class="table-scroll-hint" aria-hidden="true">↔ 左右滑动查看完整表格</span>${tableOpen ? tableOpen(tokens, index, options, env, renderer) : renderer.renderToken(tokens, index, options)}`
+      }
+      md.renderer.rules.table_close = (tokens, index, options, env, renderer) =>
+        `${tableClose ? tableClose(tokens, index, options, env, renderer) : renderer.renderToken(tokens, index, options)}</div>`
       const fence = md.renderer.rules.fence!
       md.renderer.rules.fence = (tokens, index, options, env, renderer) => {
         const token = tokens[index]

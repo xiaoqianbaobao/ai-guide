@@ -42,6 +42,7 @@ html { scroll-behavior:smooth; } body { margin:0; font-family:var(--vp-font-fami
 .next-article div[class*="language-"] > pre { margin:0 0 0 3em; padding:52px 20px 16px 1em; overflow-x:auto; border-radius:0; background:transparent !important; color:inherit !important; font:14px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; tab-size:2; }
 .next-article div[class*="language-"] > pre:focus-visible { outline:3px solid var(--next-accent); outline-offset:-3px; }
 .next-article table:focus-visible { outline:3px solid var(--next-accent); outline-offset:-3px; }
+.table-container:focus-visible { outline:3px solid var(--next-accent); outline-offset:2px; }
 .next-article .mermaid:focus-visible { outline:3px solid var(--next-accent); outline-offset:-3px; }
 .next-article :is(h1, h2, h3, h4, h5, h6)[id] { scroll-margin-top:84px; }
 .next-outline a[aria-current="location"], .next-mobile-outline a[aria-current="location"] { color:var(--next-accent); font-weight:700; text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:4px; }
@@ -75,6 +76,12 @@ html { scroll-behavior:smooth; } body { margin:0; font-family:var(--vp-font-fami
 @media (max-width: 1100px) { .next-dropdown .next-dropdown-panel { position:static; min-width:0; margin:0 0 8px; box-shadow:none; } }
 
 /* Reading surfaces for generated diagrams and Markdown or HTML tables. */
+.table-scroll-hint { display:none; }
+@media (max-width:700px) {
+  .table-container:not([data-columns="0"]):not([data-columns="1"]):not([data-columns="2"]) { max-width:100%; overflow-x:auto; }
+  .table-container:not([data-columns="0"]):not([data-columns="1"]):not([data-columns="2"]) > table { display:table; width:100%; min-width:520px; max-width:none; }
+  .table-container[data-overflowing="true"] .table-scroll-hint { position:sticky; left:0; display:block; width:max-content; margin:1.2em 0 -.8em; color:var(--next-muted); font-size:12px; }
+}
 .next-article table { margin:1.5em 0; border-spacing:0; line-height:1.65; }
 .next-article th,.next-article td { padding:12px 14px; vertical-align:top; }
 .next-article thead th { background:var(--next-bg); color:var(--next-text); font-weight:700; text-align:left; }
