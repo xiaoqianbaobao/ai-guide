@@ -129,9 +129,31 @@ try {
     await click('.next-article .quiz input[value="values"]')
     await click('.next-article .quiz .quiz-action')
     await contains('.next-article .quiz [role="status"]', '判断正确')
+    await click('.chapter-progress button:nth-of-type(1)')
+    await contains('.chapter-progress [aria-live]', '已保存第 2 节')
+    await navigate('guide/learning-resources.html', '.next-article')
+    await navigate('guide/transformer-lab.html', '.chapters')
+    await contains('.chapter-progress', '继续第 2 节')
+    if (!await evaluate(`document.querySelector('.chapters button[aria-current="step"]')?.textContent.includes('位置与向量')`)) throw new Error('重开后不应自动跳转')
+    await click('.chapter-progress button:nth-of-type(2)')
+    await contains('.workshop .panel h2', '当前位置可以读取谁')
+    if (!await evaluate(`document.querySelector('.attention-lab input[value="basis"]')?.checked`)) throw new Error('实验参数不应作为章节进度保存')
+    await click('.chapter-progress button:nth-of-type(3)')
+    if (await evaluate(`localStorage.getItem('zaoyujian-transformer-chapter') !== null`)) throw new Error('未清除保存的章节')
     await noOverflow()
     console.log(`${width}px：3 个互动实验通过`)
   }
+  await evaluate(`localStorage.setItem('zaoyujian-transformer-chapter', '99')`)
+  await navigate('guide/transformer-lab.html', '.chapter-progress')
+  if (await evaluate(`document.querySelectorAll('.chapter-progress button').length !== 1`)) throw new Error('无效章节记录不应显示继续入口')
+  await evaluate(`localStorage.removeItem('zaoyujian-transformer-chapter'); window.__originalSetItem = Storage.prototype.setItem; Storage.prototype.setItem = function(){ throw new Error('storage blocked') }`)
+  try {
+    await click('.chapter-progress button')
+    await contains('.chapter-progress [aria-live]', '保存失败')
+  } finally {
+    await evaluate(`Storage.prototype.setItem = window.__originalSetItem; delete window.__originalSetItem`)
+  }
+  console.log('无效记录与存储禁用：降级通过')
   // Increasing the viewport across a desktop breakpoint should not abruptly
   // shrink the reading column. Check the same hydrated article in both sizes.
   const readingWidths = []

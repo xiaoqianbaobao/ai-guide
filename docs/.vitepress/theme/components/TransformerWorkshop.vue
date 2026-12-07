@@ -1,10 +1,33 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import KVCacheScene from './KVCacheScene.vue'
 import { rotate2d, cacheProjectionCount, topKProbabilities, sampleIndex } from '../utils/labs-math.mjs'
 
 const chapters = ['位置与向量', '注意力遮罩', '层与残差', 'KV Cache', '采样']
 const chapter = ref(0)
+const progressKey = 'zaoyujian-transformer-chapter'
+const savedChapter = ref<number | null>(null)
+const progressMessage = ref('')
+onMounted(() => {
+  try {
+    const value = localStorage.getItem(progressKey)
+    if (value !== null && /^[0-4]$/.test(value)) savedChapter.value = Number(value)
+  } catch { /* A disabled store leaves the lab fully usable. */ }
+})
+function saveChapter() {
+  try {
+    localStorage.setItem(progressKey, String(chapter.value))
+    savedChapter.value = chapter.value
+    progressMessage.value = `已保存第 ${chapter.value + 1} 节`
+  } catch { progressMessage.value = '保存失败，请检查浏览器存储设置' }
+}
+function clearChapter() {
+  try {
+    localStorage.removeItem(progressKey)
+    savedChapter.value = null
+    progressMessage.value = '已清除保存的章节'
+  } catch { progressMessage.value = '清除失败，请检查浏览器存储设置' }
+}
 const workshop = ref<HTMLElement | null>(null)
 const attentionCurrent = ref(1)
 const attentionCausal = ref(true)
@@ -61,6 +84,14 @@ const fmt = (n: number) => n.toFixed(3)
     <nav class="chapters" aria-label="Transformer 实验章节">
       <button v-for="(name, i) in chapters" :key="name" type="button" :aria-current="chapter === i ? 'step' : undefined" @click="goToChapter(i)">{{ i + 1 }}. {{ name }}</button>
     </nav>
+    <div class="chapter-progress">
+      <button type="button" @click="saveChapter">保存当前章节</button>
+      <template v-if="savedChapter !== null">
+        <button type="button" :disabled="savedChapter === chapter" @click="goToChapter(savedChapter)">继续第 {{ savedChapter + 1 }} 节</button>
+        <button type="button" @click="clearChapter">清除记录</button>
+      </template>
+      <span aria-live="polite">{{ progressMessage || '仅保存在当前浏览器；实验参数不保存' }}</span>
+    </div>
     <section v-if="chapter === 0" class="panel">
       <p class="eyebrow">第一步 · 输入</p><h2>相同的词，如何携带不同位置？</h2>
       <p>这里将三个预设 token 映射为二维教学向量，两个“小猫”有相同初始向量。选择位置，再打开旋转，比较它们。</p>
@@ -130,6 +161,7 @@ const fmt = (n: number) => n.toFixed(3)
 
 <style scoped>
 .workshop{margin:1.5rem 0;border:1px solid var(--next-border);border-radius:12px;background:var(--next-bg);overflow:hidden}.chapters{display:flex;gap:.5rem;overflow:auto;padding:1rem;border-bottom:1px solid var(--next-border)}button{padding:.6rem .8rem;border:1px solid var(--next-border);border-radius:6px;background:var(--next-panel);color:var(--next-text);font:inherit;white-space:nowrap}button[aria-current],button[aria-pressed="true"]{border-color:var(--next-accent);color:var(--next-accent);font-weight:700}button:disabled{opacity:.4;cursor:not-allowed}.panel{padding:clamp(1rem,3vw,1.5rem)}.panel h2{font-size:1.45rem;margin:.5rem 0 1rem;padding:0;border:0}.eyebrow{color:var(--next-accent);font-size:.875rem;font-weight:700}.buttons{display:flex;flex-wrap:wrap;gap:.5rem}.control{display:flex;align-items:center;gap:.5rem;margin:1rem 0;font-weight:600}.panel input[type="range"]{width:100%;accent-color:var(--next-accent)}.panel input[type="checkbox"]{accent-color:var(--next-accent)}.output{display:flex;justify-content:space-between;gap:.8rem;flex-wrap:wrap;padding:1rem;background:var(--next-panel);border:1px solid var(--next-border);border-radius:8px}.output strong{color:var(--next-accent);font-size:1.3rem}.note{color:var(--next-muted);font-size:.9rem;line-height:1.7}.blocks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}.blocks div{padding:.8rem;background:var(--next-panel);border:1px solid var(--next-border);border-radius:6px}.distribution{display:grid;gap:.75rem}.distribution span,.distribution strong{display:inline-block}.distribution strong{float:right}.distribution small{color:var(--next-muted)}.track{clear:both;height:8px;background:var(--next-border);border-radius:10px;overflow:hidden}.track div{height:100%;background:var(--next-accent)}.sample{margin-top:1rem}.sampled{margin-left:.8rem;font-weight:700}.chapter-actions{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem;border-top:1px solid var(--next-border)}.chapter-actions span{color:var(--next-muted)}@media(max-width:500px){.blocks{grid-template-columns:1fr}}
+.chapter-progress{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;padding:.75rem 1rem;border-bottom:1px solid var(--next-border)}.chapter-progress button{font-size:.85rem;padding:.4rem .6rem}.chapter-progress span{color:var(--next-muted);font-size:.8rem;line-height:1.5}
 </style>
 
 <style scoped>
