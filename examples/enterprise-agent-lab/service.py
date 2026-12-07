@@ -379,7 +379,8 @@ class Service:
                 raise PermissionError("approval expired or draft changed")
             db.execute("UPDATE external_operations SET state = 'unknown' WHERE operation_id = ?", (operation_id,))
             self.audit(db, identity, "external_submission_claimed", operation_id)
-            return {"state": "unknown", "claimed": True, "payload": self.external_payload(row)}
+            return {"state": "unknown", "claimed": True, "payload": self.external_payload(row),
+                    "approved_until": row["approved_until"]}
 
     def confirm_external_submission(self, identity: Identity, operation_id: str, receipt: str, payload_digest: str) -> dict:
         """Confirm only the matching downstream operation and exact bound intent."""

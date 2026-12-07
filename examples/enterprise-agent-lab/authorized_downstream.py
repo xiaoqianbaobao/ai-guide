@@ -49,3 +49,11 @@ class AuthorizedDownstream:
                 raise PermissionError('authorization expired')
             db.execute('INSERT INTO tickets VALUES (?, ?, ?)', (operation_id, tenant, text))
             return {'receipt': operation_id, 'replayed': False}
+
+    def lookup(self, tenant, operation_id):
+        """Local teaching lookup; tenant argument is not authenticated here."""
+        with closing(sqlite3.connect(self.path)) as db:
+            row = db.execute('SELECT tenant, text FROM tickets WHERE operation_id = ?', (operation_id,)).fetchone()
+        if row is None or row[0] != tenant:
+            return None
+        return {'receipt': operation_id, 'digest': hashlib.sha256(row[1].encode('utf-8')).hexdigest()}

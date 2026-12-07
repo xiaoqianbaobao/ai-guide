@@ -12,7 +12,8 @@ from service import Service
 
 TEST_MODULES = (
     'test_server', 'test_agent_loop', 'test_external_prepare',
-    'test_external_delivery', 'test_authorized_downstream', 'test_evaluate_lab', 'test_compare_retrieval',
+    'test_external_delivery', 'test_authorized_downstream', 'test_authorized_delivery',
+    'test_evaluate_lab', 'test_compare_retrieval',
     'test_evaluate_ambiguity', 'test_course_check',
 )
 
