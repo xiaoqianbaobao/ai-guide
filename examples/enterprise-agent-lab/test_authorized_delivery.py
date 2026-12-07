@@ -1,4 +1,5 @@
 from contextlib import closing
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
@@ -67,6 +68,23 @@ class AuthorizedDeliveryTests(unittest.TestCase):
             self.assertEqual(dispatch_authorized(self.service, self.operator, 'op-1', self.remote, self.key)['state'], 'unknown')
         self.assertEqual(self.count(), 1)
         self.assertEqual(reconcile_authorized(self.service, self.operator, 'op-1', self.remote)['state'], 'confirmed')
+
+    def test_concurrent_dispatch_claims_once(self):
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            results = list(pool.map(lambda _: dispatch_authorized(self.service, self.operator, 'op-1', self.remote, self.key), range(4)))
+        self.assertTrue(all(result['state'] in ('unknown', 'confirmed') for result in results))
+        self.assertEqual(self.count(), 1)
+        self.assertEqual(self.service.get_external_submission(self.operator, 'op-1')['state'], 'confirmed')
+
+    def test_fractional_expiry_can_be_rejected_early_but_not_extended(self):
+        self.now = 1000.75
+        draft = self.service.create_draft(self.operator, '另一份草稿')['draft_id']
+        version = self.service.get_draft(self.reviewer, draft)['version']
+        self.service.approve(self.reviewer, draft, version)
+        self.service.prepare_external_submission(self.operator, draft, 'op-2')
+        self.now = 1300.1  # Before the original 1300.75, but after the rounded deadline 1300.
+        self.assertEqual(dispatch_authorized(self.service, self.operator, 'op-2', self.remote, self.key)['state'], 'unknown')
+        self.assertEqual(self.count(), 0)
 
 
 if __name__ == '__main__':
