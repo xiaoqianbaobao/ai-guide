@@ -37,7 +37,7 @@ python3 workflow.py
 python3 -m unittest -v
 ```
 
-预期输出包含“响应丢失”“工单数量：1”，随后 4 条测试通过。这里的服务故意在数据库提交之后抛出 `TimeoutError`，以模拟**写入成功、响应丢失**；第二次用同一个操作 ID 请求，模拟服务返回原操作，而没有新增工单。
+预期输出包含“响应丢失”“工单数量：1”，测试末尾显示 `OK`；测试数量可能随课程迭代变化，若有跳过项需单独查看原因。这里的服务故意在数据库提交之后抛出 `TimeoutError`，以模拟**写入成功、响应丢失**；第二次用同一个操作 ID 请求，模拟服务返回原操作，而没有新增工单。
 
 [完整可运行代码和测试](https://github.com/xiaoqianbaobao/ai-guide/tree/main/examples/agent-ticket-workflow)中的核心逻辑：
 

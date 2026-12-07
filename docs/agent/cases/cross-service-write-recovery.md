@@ -55,7 +55,7 @@ python3 recovery.py
 python3 -m unittest -v
 ```
 
-预期演示输出“响应丢失后: unknown”和“重启并对账后: confirmed”。15 条测试覆盖：响应丢失、下游写入后调用方崩溃、查询无结果时不盲目发送、同 ID 不同内容的冲突、本机 HTTP 连接中断、服务不可用、响应格式异常和回执关联错误。[完整源码](https://github.com/xiaoqianbaobao/ai-guide/tree/main/examples/cross-service-recovery)在临时目录创建两个数据库，退出后自动清理。
+预期演示输出“响应丢失后: unknown”和“重启并对账后: confirmed”。测试覆盖：响应丢失、下游写入后调用方崩溃、查询无结果时不盲目发送、同 ID 不同内容的冲突、本机 HTTP 连接中断、服务不可用、响应格式异常和回执关联错误。正常运行应在测试末尾看到 `OK`；测试数量会随课程迭代变化，若有跳过项需单独查看原因。[完整源码](https://github.com/xiaoqianbaobao/ai-guide/tree/main/examples/cross-service-recovery)在临时目录创建两个数据库，退出后自动清理。
 
 只运行跨进程 HTTP 演练：
 
