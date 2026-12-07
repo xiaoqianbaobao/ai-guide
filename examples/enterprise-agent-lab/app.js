@@ -16,10 +16,21 @@ async function request(path, token, payload) {
 function show(selector, value) { $(selector).textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2) }
 function resetReview() { generation++; state.reviewed = null; state.operationId = null; state.draftId = null; $('#approve').disabled = true; $('#revoke').disabled = true; $('#submit').disabled = true; $('#edit-text').disabled = true; $('#update-draft').disabled = true }
 
+// Merely discovering capabilities never calls a model. Offline remains selected.
+request('/api/capabilities', 'demo-support').then((capabilities) => {
+  if (capabilities.model_enabled === true) $('#model-option').hidden = false
+}).catch(() => { /* Offline mode remains available. */ })
+document.querySelectorAll('input[name="query-mode"]').forEach((input) => input.addEventListener('change', () => {
+  $('#model-warning').hidden = $('input[name="query-mode"]:checked').value !== 'model'
+}))
 $('#ask-form').addEventListener('submit', async (event) => {
   event.preventDefault()
-  try { show('#answer', await request('/api/ask', 'demo-support', { question: $('#question').value })) }
+  const model = $('input[name="query-mode"]:checked').value === 'model'
+  $('#ask-button').disabled = true
+  show('#answer', model ? '正在请求模型；请等待结果。' : '正在查询。')
+  try { show('#answer', await request(model ? '/api/model-ask' : '/api/ask', 'demo-support', { question: $('#question').value })) }
   catch (error) { show('#answer', error.message) }
+  finally { $('#ask-button').disabled = false }
 })
 $('#draft-form').addEventListener('submit', async (event) => {
   event.preventDefault(); resetReview()

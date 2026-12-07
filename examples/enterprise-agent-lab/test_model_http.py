@@ -51,8 +51,20 @@ class ModelHttpTests(unittest.TestCase):
         except HTTPError as error:
             return error.code, json.load(error)
 
+    def capabilities(self):
+        request = Request(f'http://127.0.0.1:{self.server.server_port}/api/capabilities',
+                          headers={'X-Demo-Token': 'demo-support'})
+        with urlopen(request, timeout=3) as response:
+            return json.load(response)
+
     def test_disabled_by_default(self):
+        self.assertEqual(self.capabilities(), {'model_enabled': False})
         self.assertEqual(self.post('demo-support', {'question': '退款'})[0], 404)
+
+    def test_capabilities_does_not_initialize_model(self):
+        self.server.provider_factory = self.provider
+        self.assertEqual(self.capabilities(), {'model_enabled': True})
+        self.assertEqual(self.calls, 0)
 
     def test_service_identity_and_evidence_filtering(self):
         self.server.provider_factory = self.provider

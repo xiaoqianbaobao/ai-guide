@@ -32,6 +32,8 @@ class Handler(BaseHTTPRequestHandler):
     def handle_request(self):
         identity = self.identity()
         service = self.server.service
+        if self.command == "GET" and self.path == "/api/capabilities":
+            return {"model_enabled": self.server.provider_factory is not None}
         if self.command == "GET" and self.path.startswith("/api/drafts/"):
             return service.get_draft(identity, self.path.rsplit("/", 1)[-1])
         if self.command == "GET" and self.path.startswith("/api/documents/"):

@@ -67,6 +67,10 @@ jobs:
       if: ${{ !cancelled() && steps.browser_node.outcome == 'success' }}
       run: bash scripts/ci-browser-check.sh check:interactive-browser
 
+    - name: Check enterprise teaching UI in Chrome
+      if: ${{ !cancelled() && steps.browser_node.outcome == 'success' }}
+      run: python3 scripts/check-enterprise-lab-browser.py
+
     - name: Check Mermaid diagrams in Chrome
       if: ${{ !cancelled() && steps.browser_node.outcome == 'success' }}
       run: bash scripts/ci-browser-check.sh check:mermaid-browser
