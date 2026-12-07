@@ -78,8 +78,11 @@ async function copyCode(event: MouseEvent) {
   const code = button.parentElement?.querySelector('pre code')?.textContent
   if (code == null) return
   try {
-    if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(code)
-    else {
+    let copied = false
+    if (navigator.clipboard && window.isSecureContext) {
+      try { await navigator.clipboard.writeText(code); copied = true } catch { /* Try the browser's legacy copy support. */ }
+    }
+    if (!copied) {
       const input = document.createElement('textarea')
       input.value = code
       input.style.cssText = 'position:fixed;opacity:0;pointer-events:none'

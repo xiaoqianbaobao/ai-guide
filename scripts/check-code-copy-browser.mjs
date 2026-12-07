@@ -61,13 +61,16 @@ try {
   // The last page is still open. Simulate an insecure context and intercept execCommand.
   const fallback = await evaluate(`(async()=>{let captured;const b=document.querySelector('.next-article .language-text button.copy');const expected=b.parentElement.querySelector('pre code').textContent;Object.defineProperty(window,'isSecureContext',{configurable:true,value:false});document.execCommand=command=>{captured=document.activeElement?.value;return command==='copy'};b.focus();b.click();await new Promise(r=>setTimeout(r,100));return {ok:captured===expected&&b.dataset.copyState==='success'&&document.activeElement===b&&document.querySelectorAll('textarea').length===0}})()`)
   if (!fallback?.ok) failures.push('复制降级或焦点恢复失败')
+  const rejected = await evaluate(`(async()=>{let captured;const b=document.querySelector('.next-article .language-text button.copy');const expected=b.parentElement.querySelector('pre code').textContent;Object.defineProperty(window,'isSecureContext',{configurable:true,value:true});Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw new Error('denied')}}});document.execCommand=command=>{captured=document.activeElement?.value;return command==='copy'};b.focus();b.click();await new Promise(r=>setTimeout(r,100));return {ok:captured===expected&&b.dataset.copyState==='success'&&document.activeElement===b&&document.querySelectorAll('textarea').length===0}})()`)
+  if (!rejected?.ok) failures.push('剪贴板接口拒绝后的降级失败')
   const failure = await evaluate(`(async()=>{const b=document.querySelector('.next-article .language-text button.copy');document.execCommand=()=>false;b.click();await new Promise(r=>setTimeout(r,100));return {ok:b.dataset.copyState==='error'&&b.getAttribute('aria-label')==='复制失败，请手动复制代码'&&document.querySelectorAll('textarea').length===0}})()`)
   if (!failure?.ok) failures.push('复制失败提示或清理失败')
   console.log(`${fallback?.ok ? '✓' : '✗'} 模拟降级复制和焦点恢复`)
+  console.log(`${rejected?.ok ? '✓' : '✗'} 模拟剪贴板接口拒绝后的降级`)
   console.log(`${failure?.ok ? '✓' : '✗'} 模拟复制失败提示`)
 } finally {
   socket.close()
   await fetch(`${debug}/json/close/${tab.id}`).catch(() => {})
 }
-console.log(`检查 ${examples.length} 个代码块及两个降级场景；${failures.length} 项有问题。`)
+console.log(`检查 ${examples.length} 个代码块及三个降级场景；${failures.length} 项有问题。`)
 if (failures.length) { console.error(failures.join('\n')); process.exitCode = 1 }
