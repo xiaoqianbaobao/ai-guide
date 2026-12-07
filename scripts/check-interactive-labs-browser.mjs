@@ -126,6 +126,9 @@ try {
     if (!await evaluate(`document.activeElement?.matches('.workshop .panel h2')`)) throw new Error('切换章节后焦点未到达新章节标题')
     if (!await evaluate(`document.querySelector('.attention-lab input[value="alternate"]')?.checked && document.querySelector('.attention-lab .toggle input')?.checked`)) throw new Error('返回注意力实验时设置丢失')
     await contains('.attention-lab .contribution-total', '[1.000, -0.340]')
+    await click('.next-article .quiz input[value="values"]')
+    await click('.next-article .quiz .quiz-action')
+    await contains('.next-article .quiz [role="status"]', '判断正确')
     await noOverflow()
     console.log(`${width}px：3 个互动实验通过`)
   }
