@@ -41,8 +41,8 @@ class ModelHttpTests(unittest.TestCase):
         self.calls += 1
         return FakeProvider()
 
-    def post(self, token, payload):
-        request = Request(f'http://127.0.0.1:{self.server.server_port}/api/model-ask',
+    def post(self, token, payload, path='/api/model-ask'):
+        request = Request(f'http://127.0.0.1:{self.server.server_port}{path}',
                           data=json.dumps(payload, ensure_ascii=False).encode(),
                           headers={'Content-Type': 'application/json', 'X-Demo-Token': token})
         try:
@@ -97,6 +97,31 @@ class ModelHttpTests(unittest.TestCase):
         self.assertEqual(self.post('demo-support', {'question': '退款'})[0], 502)
         with sqlite3.connect(self.server.service.path) as db:
             self.assertEqual(db.execute('SELECT count(*) FROM tickets').fetchone()[0], 0)
+
+    def test_model_lookup_followed_by_human_review_and_idempotent_submit(self):
+        self.server.provider_factory = self.provider
+        status, result = self.post('demo-support', {'question': '退款'})
+        self.assertEqual((status, result['status'], result['sources']), (200, 'needs_review', ['refund-v1']))
+        with sqlite3.connect(self.server.service.path) as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM tickets').fetchone()[0], 0)
+
+        status, draft = self.post('demo-support', {'text': '请人工核实退款'}, path='/api/drafts')
+        self.assertEqual(status, 200)
+        payload = {'draft_id': draft['draft_id'], 'operation_id': 'test-operation'}
+        self.assertEqual(self.post('demo-support', payload, path='/api/submit')[0], 403)
+        request = Request(f'http://127.0.0.1:{self.server.server_port}/api/drafts/{draft["draft_id"]}',
+                          headers={'X-Demo-Token': 'demo-support-reviewer'})
+        with urlopen(request, timeout=3) as response:
+            reviewed = json.load(response)
+        approval = {'draft_id': draft['draft_id'], 'reviewed_version': reviewed['version']}
+        self.assertEqual(self.post('demo-support-reviewer', approval, path='/api/approve')[0], 200)
+        first = self.post('demo-support', payload, path='/api/submit')[1]
+        replay = self.post('demo-support', payload, path='/api/submit')[1]
+        self.assertEqual(first['ticket_id'], replay['ticket_id'])
+        self.assertFalse(first['replayed'])
+        self.assertTrue(replay['replayed'])
+        with sqlite3.connect(self.server.service.path) as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM tickets').fetchone()[0], 1)
 
     def test_opt_in_start_without_configuration_exits_before_listening(self):
         env = {**os.environ, 'OPENAI_API_KEY': '', 'OPENAI_MODEL': ''}
