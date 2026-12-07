@@ -8,6 +8,7 @@ const failed = ref(false)
 let disposed = false
 let renderer: any, scene: any, camera: any, group: any, THREE: any, observer: ResizeObserver | undefined
 let pointerX: number | null = null
+function contextLost() { failed.value = true; observer?.disconnect() }
 
 function disposeGroup() {
   if (!group) return
@@ -74,6 +75,7 @@ onMounted(async () => {
     THREE = await import('three')
     if (disposed || !host.value) return
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
+    renderer.domElement.addEventListener('webglcontextlost', contextLost)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setClearColor('#142823')
     host.value.appendChild(renderer.domElement)
     scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(40, 1, .1, 100)
@@ -82,7 +84,7 @@ onMounted(async () => {
     observer = new ResizeObserver(render); observer.observe(host.value); redraw()
   } catch { failed.value = true }
 })
-onBeforeUnmount(() => { disposed = true; observer?.disconnect(); disposeGroup(); scene?.traverse((item: any) => { item.geometry?.dispose(); item.material?.dispose() }); renderer?.dispose(); renderer?.domElement.remove() })
+onBeforeUnmount(() => { disposed = true; observer?.disconnect(); disposeGroup(); scene?.traverse((item: any) => { item.geometry?.dispose(); item.material?.dispose() }); renderer?.domElement.removeEventListener('webglcontextlost', contextLost); renderer?.dispose(); renderer?.domElement.remove() })
 </script>
 
 <template>

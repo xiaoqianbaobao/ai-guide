@@ -47,6 +47,22 @@ async function contains(selector, value) {
 async function noOverflow() {
   if (await evaluate('document.documentElement.scrollWidth > innerWidth')) throw new Error('页面横向溢出')
 }
+async function checkContextLoss(container, fallback, readableSelector, expected) {
+  let state = ''
+  for (let attempt = 0; attempt < 60; attempt++) {
+    state = await evaluate(`document.querySelector(${JSON.stringify(container + ' canvas')}) ? 'canvas' : document.querySelector(${JSON.stringify(fallback)}) ? 'fallback' : ''`)
+    if (state) break
+    await delay(100)
+  }
+  if (!state) throw new Error(`${container} 未初始化也没有回退提示`)
+  if (state === 'canvas') {
+    await evaluate(`document.querySelector(${JSON.stringify(container + ' canvas')}).dispatchEvent(new Event('webglcontextlost', {cancelable:true}))`)
+    await delay(150)
+    if (!await evaluate(`!!document.querySelector(${JSON.stringify(fallback)})`)) throw new Error(`${container} 图形上下文丢失后没有回退`)
+  }
+  console.log(`${container}：${state === 'canvas' ? '已模拟运行中上下文丢失' : '设备不支持 WebGL，已检查初始回退'}`)
+  await contains(readableSelector, expected)
+}
 
 try {
   await call('Runtime.enable')
@@ -94,6 +110,13 @@ try {
     await contains('.attention-lab .lab-table-wrap', '0.670')
     await click('.attention-lab .toggle input')
     await contains('.attention-lab .visibility', '没有被遮罩的位置')
+    await checkContextLoss('.attention-lab .scene-shell', '.attention-lab .fallback', '.attention-lab .contribution-total', '[0.599, 0.599]')
+    await click('.attention-lab .toggle input')
+    await contains('.attention-lab .contribution-total', '[1.000, -0.340]')
+    await click('.chapters button:nth-child(4)')
+    await checkContextLoss('.cache-scene', '.cache-scene .fallback', '.cache-visual', '本步投影 1 个位置')
+    await click('.panel .control input[type="checkbox"]')
+    await contains('.cache-visual', '本步投影 8 个位置')
     await noOverflow()
     console.log(`${width}px：3 个互动实验通过`)
   }
