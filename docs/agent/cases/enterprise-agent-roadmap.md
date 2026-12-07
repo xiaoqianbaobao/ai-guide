@@ -8,7 +8,7 @@ module: agent
 
 > 状态：部分阶段已有可运行的本地教学原型和测试；真实身份、生产系统集成及部署验收仍未完成。独立练习不等于已经接入同一个企业应用。
 
-可以先动手完成 [企业知识助手第一刀](./knowledge-assistant-first-slice)：用 Python 运行一个带授权过滤、引用与拒答的只读教学原型。也可以直接运行[本地企业助手闭环](./enterprise-agent-local-lab)，体验查询、草稿、审批与模拟工单的 HTTP 流程；该示例仍没有真实认证、模型或生产集成。
+可以先动手完成 [企业知识助手第一刀](./knowledge-assistant-first-slice)：用 Python 运行一个带授权过滤、引用与拒答的只读教学原型。也可以直接运行[本地企业助手闭环](./enterprise-agent-local-lab)，体验查询、草稿、审批与模拟工单的 HTTP 流程；默认离线，另有[可选的只读模型接口](./enterprise-agent-model-tool-loop#把只读循环接入本地-http-服务)。这些示例仍没有真实认证或生产集成。
 
 ## 为什么选择一个连续场景
 

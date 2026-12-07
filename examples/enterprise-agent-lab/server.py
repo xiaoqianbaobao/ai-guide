@@ -1,7 +1,11 @@
 """Loopback-only HTTP wrapper for the offline teaching service."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import argparse
+import importlib.util
 import json
+import os
 from pathlib import Path
+from agent_loop import OpenAIResponsesProvider, run_agent
 from service import ConflictError, IDENTITIES, Service
 
 
@@ -42,6 +46,17 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("JSON object required")
         if self.path == "/api/ask":
             return service.ask(identity, data.get("question"))
+        if self.path == "/api/model-ask":
+            if self.server.provider_factory is None:
+                raise LookupError("model mode is disabled")
+            question = data.get("question")
+            if not isinstance(question, str) or not question.strip() or len(question) > 500 or set(data) != {"question"}:
+                raise ValueError("question must be 1–500 characters")
+            try:
+                return run_agent(service, identity, question, self.server.provider_factory())
+            except Exception:
+                # Provider errors can include request data; never return them to the client.
+                raise ModelUnavailable from None
         if self.path == "/api/document-update":
             return service.change_document(identity, data.get("document_id"), data.get("expected_revision"), data.get("text"))
         if self.path == "/api/document-withdraw":
@@ -82,21 +97,39 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(409, {"error": "resource changed; review again"})
         except (ValueError, TypeError, json.JSONDecodeError):
             self.respond(400, {"error": "invalid request"})
+        except ModelUnavailable:
+            self.respond(502, {"error": "model request failed"})
 
     do_GET = dispatch
     do_POST = dispatch
 
 
-def make_server(path: str, port: int = 8765, **service_options):
+class ModelUnavailable(Exception):
+    pass
+
+
+def make_server(path: str, port: int = 8765, *, provider_factory=None, **service_options):
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     server.service = Service(path, **service_options)
+    server.provider_factory = provider_factory
     return server
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Local teaching server; fictional data only")
+    parser.add_argument("--enable-model", action="store_true", help="allow paid external model requests from /api/model-ask")
+    args = parser.parse_args()
+    provider_factory = None
+    if args.enable_model:
+        model = os.environ.get("OPENAI_MODEL")
+        if not model or not os.environ.get("OPENAI_API_KEY") or not importlib.util.find_spec('openai'):
+            parser.error("--enable-model 需要 openai SDK、OPENAI_MODEL 和 OPENAI_API_KEY")
+        provider_factory = lambda: OpenAIResponsesProvider(model)
     db_path = Path(__file__).resolve().parent / "lab.sqlite3"
     print("教学服务仅监听 http://127.0.0.1:8765；不要用于真实数据。", flush=True)
-    server = make_server(str(db_path))
+    if provider_factory:
+        print("模型接口已启用：问题和命中的本地演示文档可能发送到外部服务并产生费用。", flush=True)
+    server = make_server(str(db_path), provider_factory=provider_factory)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
