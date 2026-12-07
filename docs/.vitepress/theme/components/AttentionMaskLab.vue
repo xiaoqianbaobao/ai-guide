@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { attention } from '../utils/labs-math.mjs'
 import AttentionScene from './AttentionScene.vue'
 
@@ -12,10 +12,10 @@ const valueSets = {
   basis: [[1, 0], [0, 1], [1, 1]],
   alternate: [[1, 1], [1, -1], [0, 2]],
 }
-const valueSet = ref<'basis' | 'alternate'>('basis')
+const valueSet = defineModel<'basis' | 'alternate'>('valueSet', { default: 'basis' })
 const values = computed(() => valueSets[valueSet.value])
-const current = ref(1)
-const causal = ref(true)
+const current = defineModel<number>('current', { default: 1 })
+const causal = defineModel<boolean>('causal', { default: true })
 const calculation = computed(() => attention(queries[current.value], keys, values.value, current.value, causal.value))
 const rows = computed(() => calculation.value.scores.map((score, i) => ({ name: names[i], word: words[i], score, weight: calculation.value.weights[i], value: values.value[i], contribution: values.value[i].map(component => component * calculation.value.weights[i]) })))
 const readable = computed(() => names.filter((_, i) => calculation.value.scores[i] !== null).join('、'))

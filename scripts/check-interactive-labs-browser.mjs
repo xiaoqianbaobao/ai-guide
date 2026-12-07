@@ -102,6 +102,11 @@ try {
     }
     await noOverflow()
 
+    await navigate('01-llm-foundations/chapter-03-self-attention-qkv.html', '.attention-lab')
+    await click('.attention-lab input[value="alternate"]')
+    await contains('.attention-lab .contribution-total', '[1.000, -0.340]')
+    await noOverflow()
+
     await navigate('guide/transformer-lab.html', '.chapters')
     await click('.chapters button:nth-child(2)')
     await contains('.attention-lab .visibility', 'C 在当前位置之后')
@@ -117,6 +122,10 @@ try {
     await checkContextLoss('.cache-scene', '.cache-scene .fallback', '.cache-visual', '本步投影 1 个位置')
     await click('.panel .control input[type="checkbox"]')
     await contains('.cache-visual', '本步投影 8 个位置')
+    await click('.chapters button:nth-child(2)')
+    if (!await evaluate(`document.activeElement?.matches('.workshop .panel h2')`)) throw new Error('切换章节后焦点未到达新章节标题')
+    if (!await evaluate(`document.querySelector('.attention-lab input[value="alternate"]')?.checked && document.querySelector('.attention-lab .toggle input')?.checked`)) throw new Error('返回注意力实验时设置丢失')
+    await contains('.attention-lab .contribution-total', '[1.000, -0.340]')
     await noOverflow()
     console.log(`${width}px：3 个互动实验通过`)
   }

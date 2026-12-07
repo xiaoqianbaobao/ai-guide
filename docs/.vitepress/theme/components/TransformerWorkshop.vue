@@ -1,10 +1,24 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import KVCacheScene from './KVCacheScene.vue'
 import { rotate2d, cacheProjectionCount, topKProbabilities, sampleIndex } from '../utils/labs-math.mjs'
 
 const chapters = ['位置与向量', '注意力遮罩', '层与残差', 'KV Cache', '采样']
 const chapter = ref(0)
+const workshop = ref<HTMLElement | null>(null)
+const attentionCurrent = ref(1)
+const attentionCausal = ref(true)
+const attentionValueSet = ref<'basis' | 'alternate'>('basis')
+async function goToChapter(index: number) {
+  if (index < 0 || index >= chapters.length || index === chapter.value) return
+  chapter.value = index
+  await nextTick()
+  const title = workshop.value?.querySelector<HTMLElement>('.panel h2')
+  if (!title) return
+  title.setAttribute('tabindex', '-1')
+  title.focus({ preventScroll: true })
+  title.scrollIntoView({ block: 'start', behavior: 'auto' })
+}
 const token = ref(0)
 const positionOn = ref(false)
 const words = ['小猫', '看到', '小猫']
@@ -43,9 +57,9 @@ const fmt = (n: number) => n.toFixed(3)
 </script>
 
 <template>
-  <div class="workshop">
+  <div ref="workshop" class="workshop">
     <nav class="chapters" aria-label="Transformer 实验章节">
-      <button v-for="(name, i) in chapters" :key="name" type="button" :aria-current="chapter === i ? 'step' : undefined" @click="chapter = i">{{ i + 1 }}. {{ name }}</button>
+      <button v-for="(name, i) in chapters" :key="name" type="button" :aria-current="chapter === i ? 'step' : undefined" @click="goToChapter(i)">{{ i + 1 }}. {{ name }}</button>
     </nav>
     <section v-if="chapter === 0" class="panel">
       <p class="eyebrow">第一步 · 输入</p><h2>相同的词，如何携带不同位置？</h2>
@@ -66,7 +80,7 @@ const fmt = (n: number) => n.toFixed(3)
       <div class="output" aria-live="polite"><span>位置 {{ token + 1 }} · {{ words[token] }}</span><strong>[{{ rotated.map(fmt).join(', ') }}]</strong></div>
       <p class="note">这是二维旋转的简化演示：角度按位置递增；它不是完整的 RoPE 实现，也没有运行分词器或真实词嵌入。</p>
     </section>
-    <section v-else-if="chapter === 1" class="panel"><p class="eyebrow">第二步 · 注意力</p><h2>当前位置可以读取谁？</h2><p>从固定的 Q、K、V 出发，观察因果遮罩如何改变 softmax 权重与输出。</p><AttentionMaskLab /></section>
+    <section v-else-if="chapter === 1" class="panel"><p class="eyebrow">第二步 · 注意力</p><h2>当前位置可以读取谁？</h2><p>从固定的 Q、K、V 出发，观察因果遮罩如何改变 softmax 权重与输出。</p><AttentionMaskLab v-model:current="attentionCurrent" v-model:causal="attentionCausal" v-model:value-set="attentionValueSet" /></section>
     <section v-else-if="chapter === 2" class="panel">
       <p class="eyebrow">第三步 · 层叠结构</p><h2>一层做什么，多层又意味着什么？</h2>
       <p>每块板代表一整层。先选中一块板，再在下方逐步展开这一层：跟着一个两维向量，看看它如何经过注意力和两次残差相加。</p>
@@ -110,7 +124,7 @@ const fmt = (n: number) => n.toFixed(3)
       <button type="button" class="sample" @click="sample">抽样一次</button><span v-if="sampled" class="sampled" role="status">本次：{{ sampled }}</span>
       <p class="note">本例中温度始终大于 0，top-k 按固定 logits 排序；当 k=1 时只剩一个候选，调温度不会改变结果。这是三个固定分数上的随机实验，不调用语言模型；单次结果不能代表长期频率，也没有实现 top-p 等其他策略。</p>
     </section>
-    <div class="chapter-actions"><button type="button" :disabled="chapter === 0" @click="chapter--">上一节</button><span>{{ chapter + 1 }} / {{ chapters.length }}</span><button type="button" :disabled="chapter === chapters.length - 1" @click="chapter++">下一节</button></div>
+    <div class="chapter-actions"><button type="button" :disabled="chapter === 0" @click="goToChapter(chapter - 1)">上一节</button><span>{{ chapter + 1 }} / {{ chapters.length }}</span><button type="button" :disabled="chapter === chapters.length - 1" @click="goToChapter(chapter + 1)">下一节</button></div>
   </div>
 </template>
 
@@ -123,6 +137,7 @@ const fmt = (n: number) => n.toFixed(3)
 .cache-visual{margin:1rem 0;padding:1rem;background:var(--next-panel);border:1px solid var(--next-border);border-radius:8px}.cache-visual>strong{display:block;line-height:1.5}.cache-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(55px,1fr));gap:.45rem;margin:.8rem 0}.cache-cell{display:grid;gap:.15rem;text-align:center;padding:.5rem .25rem;border:1px solid var(--next-border);border-radius:6px;background:var(--next-bg)}.cache-cell small{font-size:.75rem}.cache-cell.current{border-color:var(--next-accent);color:var(--next-accent);font-weight:700}.cache-cell.recalculated{border-color:#b66e3c}.cache-ellipsis{align-self:center;text-align:center;font-size:.8rem;color:var(--next-muted)}.cache-visual p{margin:.5rem 0 0;font-size:.9rem;line-height:1.6;color:var(--next-muted)}
 .tower-stage{height:250px;display:grid;place-items:center;margin:1rem 0;background:var(--next-panel);border:1px solid var(--next-border);border-radius:8px;overflow:hidden;perspective:800px}
 .tower-scene{position:relative;width:150px;height:90px;transform-style:preserve-3d;transform:translateY(38px) rotateX(58deg) rotateZ(-30deg) rotateY(var(--tower-angle));transition:transform .2s ease}
+.panel h2:focus-visible{outline:3px solid var(--next-accent);outline-offset:4px}
 .tower-plate{position:absolute;inset:0;display:grid;place-items:center;border:2px solid var(--next-accent);border-radius:10px;background:var(--next-panel);color:var(--next-text);font-weight:700;opacity:.86;box-shadow:0 5px 12px #0002}
 .tower-plate.selected{background:var(--next-accent);color:var(--next-panel);opacity:1}
 .is-pulsing .tower-plate{animation:tower-pulse .65s ease 1}
