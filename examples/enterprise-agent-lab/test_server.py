@@ -74,6 +74,22 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(result['status'], 'answered')
         self.assertEqual(result['sources'], ['refund-v1'])
 
+    def test_current_citation_does_not_prove_search_result_is_still_unique(self):
+        # A newly added matching document leaves the old source unchanged.
+        service = self.server.service
+        identity = IDENTITIES['demo-support']
+        first = service.ask(identity, '退款')
+        self.assertEqual(first['status'], 'answered')
+        versions = [(item['id'], item['revision']) for item in first['source_versions']]
+        with closing(sqlite3.connect(self.db_path)) as db, db:
+            db.execute('INSERT INTO documents(id, tenant, text, revision, active) VALUES (?, ?, ?, ?, ?)',
+                       ('refund-added', 'support', '退款需要人工核对特殊条件。', 1, 1))
+        # Citation freshness is necessary but does not check corpus completeness.
+        self.assertTrue(service.sources_are_current(identity, versions))
+        after = service.ask(identity, '退款')
+        self.assertEqual(after['status'], 'ambiguous_evidence')
+        self.assertEqual(after['sources'], [])
+
     def test_document_update_withdrawal_and_history(self):
         document = "/api/documents/refund-v1"
         update = {"document_id": "refund-v1", "expected_revision": 1,
