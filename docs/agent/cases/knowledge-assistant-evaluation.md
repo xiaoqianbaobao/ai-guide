@@ -153,6 +153,7 @@ candidate: 开发任务 4/4；通过全部检查 4/4；检测到越权 0；反�
 
 ## 延伸阅读与课程
 
+- [DeepLearning.AI：Building and Evaluating Advanced RAG](https://www.deeplearning.ai/courses/building-evaluating-advanced-rag)：课程目录介绍检索上下文、答案依据与回答相关性的评估视角。结合本页反例，分别问“取回的资料是否适用”“答案是否受资料支持”“是否回答了用户的问题”；三者需要各自证据，相关内容被检索到并不能证明回答正确。课程于 2023 年推出，依赖和功能可能变化；访问权益以课程方说明为准，本站未逐课复现（公开目录与[课程社区说明](https://community.deeplearning.ai/t/when-is-this-course-authored/892903)核验于 2026-12-08）。
 - [Anthropic：Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)：比较代码评分、模型评分和人工评分，并区分轨迹与最终结果。
 - [OpenAI：Evaluate agent workflows](https://developers.openai.com/api/docs/guides/agent-evals)：了解工作流评估与工具选择的检查方向。官方[停用表](https://developers.openai.com/api/docs/deprecations)列明旧 Evals dashboard、API 和评估工作流 graders 的停用日期为 2026-11-30；[轨迹评估文档](https://developers.openai.com/api/docs/guides/trace-grading)确认 dashboard 的轨迹评分流程已关闭。平台迁移请核对官方最新指南，本篇本地测试不依赖该平台（2026-12-03 核验）。
 - [Hugging Face：Introduction to Agents](https://huggingface.co/learn/agents-course/en/unit1/introduction)：通过分单元课程与练习补 Agent 基础；外部课程可能更新，以页面为准。

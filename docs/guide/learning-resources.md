@@ -23,6 +23,7 @@ description: 精选课程、官方教程和书籍，为每一项资源给出学�
 - [Anthropic：长任务应用的 Harness 设计](https://www.anthropic.com/research/harness-design-long-running-apps)：研究跨会话交接、生成与评价的组织。配合本站 [Agent 工程闭环](../05-tools-frameworks/agent-engineering-loop)阅读，写出一次中断恢复所需的状态。
 - [Anthropic：Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)：理解任务、轨迹、评分和环境的作用。结合 [线上评估与回归](../06-eval-evolution/production-evaluation-loop)设计一个可复现的失败样本。
 - [DeepLearning.AI：Evaluating AI Agents](https://www.deeplearning.ai/courses/evaluating-ai-agents/)：课程页面列出视频、代码示例，以及轨迹和组件评估的章节。可结合本站[企业知识助手评估](../agent/cases/knowledge-assistant-evaluation#视频课程配套练习-把结果和过程分开)做一次对照；页面可能要求注册，访问、费用及练习权益以课程方当前说明为准。本站依据公开目录选读，未逐课验证视频及环境；页面目录核验于 2026-12-07。
+- [DeepLearning.AI：Building and Evaluating Advanced RAG](https://www.deeplearning.ai/courses/building-evaluating-advanced-rag)：课程页面列出视频、代码和 RAG 三项评估视角；根据[课程社区的说明](https://community.deeplearning.ai/t/when-is-this-course-authored/892903)，课程于 2023 年推出，技术实现可能已经变化。先看其公开课程目录中的评估部分，再运行本站[检索对照练习](../agent/cases/knowledge-assistant-evaluation)，分别检查检索内容是否相关、回答是否有依据、是否回答了问题；写出一个“检索命中但回答仍错误”的反例。课程可能要求注册或限制部分练习权益，本站未逐课复现；目录与社区说明核验于 2026-12-08。
 - [OpenAI：Agent Improvement Loop](https://developers.openai.com/cookbook/examples/agents_sdk/agent_improvement_loop)：查看轨迹和反馈如何转成回归评估。运行前核对依赖、外部服务与费用。
 - [OpenAI：AI app development — Concept to production](https://developers.openai.com/tracks/ai-application-development)：面向有开发基础的读者，按基础、构建、评估和优化组织官方指南与视频。页面是学习资源导航，不是一套已替你完成生产验收的项目。先看评估部分，再运行本站[企业 Agent 项目任务书](./enterprise-agent-project-brief)中的离线测试；列出一个当前测试没有覆盖的真实权限或业务失败场景。需要调用 API 的示例须自行确认账户、模型版本和费用，本站离线练习无需密钥。页面结构核验于 2026-12-06。
 
@@ -33,4 +34,4 @@ description: 精选课程、官方教程和书籍，为每一项资源给出学�
 - [YC Startup School 视频目录](https://www.ycombinator.com/blog/startup-school-videos)：按访谈、定价、最小可行产品和融资挑选主题；不要把早期创业建议机械套用到大型企业交付。
 - [Martin Fowler：Outcome Over Output](https://martinfowler.com/bliki/OutcomeOverOutput.html)：从交付物转向用户成效，并理解结果归因的困难；参见本站 [从功能交付到客户成效](../10-product-fde/outcome-over-output)。
 - [《Inspired》，Marty Cagan，第二版](https://www.oreilly.com/library/view/inspired-2nd-edition/9781119387503/)：根据公开目录，适合进一步学习产品团队与产品发现。完整内容可能需要订阅；本站尚未提供逐章读书笔记。
-- [Steve Blank：Customer Discovery 与相关书籍介绍](https://steveblank.com/2010/08/26/)：了解客户开发为什么先验证问题和商业假设；结合当前业务重新检验，勿照搬早期创业场景。
+- [Steve Blank：Customer Development for Web Startups](https://steveblank.com/2010/02/25/customer-development-for-web-startups/)：比较企业软件与 Web 创业项目的客户发现和验证步骤；结合当前业务重新检验，勿照搬早期创业场景。
