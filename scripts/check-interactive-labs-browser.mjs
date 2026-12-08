@@ -68,6 +68,14 @@ try {
   await call('Runtime.enable')
   for (const width of [1280, 320]) {
     await call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 500 })
+    await navigate('', '.workbench-tabs')
+    await contains('.workbench-content', '构建、测试')
+    await click('.workbench-tabs button:nth-child(2)')
+    await contains('.workbench-content', '倾听、验证')
+    if (!await evaluate(`document.querySelector('.workbench-tabs button:nth-child(2)')?.getAttribute('aria-pressed') === 'true'`)) throw new Error('学习视角的选中状态不正确')
+    await click('.workbench-tabs button:nth-child(1)')
+    await contains('.workbench-content', '构建、测试')
+    await noOverflow()
     await navigate('09-data-governance/knowledge-access-lifecycle.html', '.memory-lab')
     if (width < 500) {
       await click('.next-mobile-outline summary')

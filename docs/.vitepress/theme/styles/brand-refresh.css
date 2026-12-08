@@ -1,0 +1,71 @@
+/* 造与见：暖纸、深墨和陶土色，兼顾长文阅读与清晰的操作状态。 */
+:root { --vp-c-divider:#ded4c7; --vp-c-bg-elv:#fffdf9; --vp-c-bg-soft:#f1ebe2; --vp-c-text-1:#25283a; --vp-c-text-2:#655e60; --vp-c-brand-1:#914222; --vp-c-brand-2:#713216; --vp-c-brand-soft:#f3dfd1; }
+:root.dark { --vp-c-divider:#4a4551; --vp-c-bg-elv:#242331; --vp-c-bg-soft:#302c37; --vp-c-text-1:#f4eee8; --vp-c-text-2:#cdc1b9; --vp-c-brand-1:#ffc096; --vp-c-brand-2:#ffd2b2; --vp-c-brand-soft:#514037; }
+.next-app { --next-bg:#f2ece4; --next-panel:#fffdf9; --next-border:#e1d8ce; --next-text:#292b3c; --next-muted:#69616a; --next-accent:#914222; }
+.dark .next-app { --next-bg:#191923; --next-panel:#242331; --next-border:#48424b; --next-text:#f2ece6; --next-muted:#c7bcb7; --next-accent:#ffc096; }
+.next-header { border-bottom:1px solid var(--next-border); box-shadow:0 2px 16px #25243909; }
+.next-brand strong { letter-spacing:.05em; }
+.next-sidebar a[aria-current] { background:#b75d2820; box-shadow:inset 3px 0 var(--next-accent); }
+.dark .next-sidebar a[aria-current] { background:#eba77620; }
+.next-article { border-radius:4px; box-shadow:0 7px 28px #32283b0a; }
+.next-article h1,.next-article h2 { letter-spacing:-.025em; }
+.next-article .pager-link { transition:border-color .18s,transform .18s; }
+.next-article .pager-link:hover { border-color:var(--next-accent); transform:translateY(-2px); }
+.wechat-rail__trigger svg { color:var(--next-accent); }
+
+.studio { --ink:#24263a; --muted:#655f66; --paper:#f8f3eb; --line:#ddd2c6; --green:#944727; --blue:#dddce9; }
+.studio h1 em { color:#a24e29; }
+.studio .hero-intro { color:#5d5964; }
+.studio .btn { border-color:#262b44; }
+.studio .btn.primary { background:#262b44; color:#fffaf3; }
+.studio .btn.secondary { color:#262b44; }
+.studio .hero-note { color:#746970; }
+.studio a:hover { opacity:1; }
+.studio .stage,.studio .entry-grid a,.studio .reading-list a { transition:background-color .18s,transform .18s; }
+.studio .stage:hover,.studio .entry-grid a:hover { background:#f1dfd0; transform:translateY(-3px); }
+.studio .reading-list a:hover { background:#e9ded3; }
+.studio .text-link { color:#914222!important; }
+.stage-no,.entry-grid span,.reading-list span { color:#8a5a49; }
+.abilities { background:#eee7df; }
+.ability.build { background:#e2d9ed; }
+.ability.sell { background:#f2d6bf; }
+.ability-num,.ability p { color:#514554; }
+.entry-grid a { background:#fffaf3; border-color:#e1d5c7; }
+.featured { background:#eee6db; }
+.reading-list,.reading-list a { border-color:#d4c7b8; }
+.manifesto { background:#262b44; color:#fff8ed; }
+.manifesto-inner>span { color:#dfb99f; }
+.manifesto-inner strong { color:#ffc8a0; }
+.manifesto-inner p:last-child { color:#e0d5d1; }
+.hero-art { min-height:440px; padding:24px 26px; display:flex; flex-direction:column; background:#292d46; border:1px solid #292d46; color:#fff8ef; }
+.workbench-top,.workbench-bottom { display:flex; justify-content:space-between; gap:12px; color:#d2c1bc; font-size:10px; font-weight:700; letter-spacing:.1em; }
+.workbench-kicker { margin:55px 0 14px; color:#ead4c9; font-size:13px; }
+.workbench-tabs { display:flex; gap:8px; flex-wrap:wrap; }
+.workbench-tabs button { border:1px solid #a6979b; padding:8px 11px; color:#f7e9df; font-size:11px; font-weight:700; letter-spacing:.08em; }
+.workbench-tabs button[aria-pressed="true"] { color:#292d46; border-color:#f3b28b; background:#f3b28b; }
+.workbench-tabs button:focus-visible { outline:3px solid #ffd1ad; outline-offset:3px; }
+.workbench-content { flex:1; padding-top:24px; }
+.workbench-content>span { color:#f3b28b; font-size:12px; }
+.workbench-content h2 { margin:9px 0 12px; color:#fff8ef; font-size:clamp(25px,3vw,34px); line-height:1.35; letter-spacing:-.035em; }
+.workbench-content p { color:#d8cfce; font-size:12px; }
+.workbench-content a { display:inline-flex; align-items:center; gap:24px; margin-top:10px; color:#ffd1ad; font-size:13px; font-weight:700; }
+.workbench-content a:hover { text-decoration:underline; text-underline-offset:4px; }
+.workbench-bottom { margin-top:28px; padding-top:16px; border-top:1px solid #766875; }
+.wechat-card { background:#f2e6db; border-color:#e0cdbd; color:#322b38; }
+.wechat-card p { color:#635963!important; }
+.wechat-card__eyebrow,.wechat-card__hint { color:#79513f; }
+.dark .studio { --ink:#f3eae3; --muted:#ccbeb8; --paper:#1d1c27; --line:#48404a; --green:#ffc096; }
+.dark .studio h1 em { color:#ffbd94; }
+.dark .studio .hero-intro,.dark .studio .hero-note { color:#d0c4be; }
+.dark .studio .abilities,.dark .studio .featured { background:#282632; }
+.dark .studio .entry-grid a { background:#302b36; border-color:#51464d; }
+.dark .studio .stage:hover,.dark .studio .entry-grid a:hover,.dark .studio .reading-list a:hover { background:#493b3b; }
+.dark .studio .ability { color:#292238; }
+.dark .studio .ability a { color:#292238; }
+.dark .studio .text-link { color:#ffc096!important; }
+.dark .studio .btn.primary { background:#ffc096; color:#29263a; border-color:#ffc096; }
+.dark .studio .btn.secondary { color:#f3eae3; border-color:#cdb6a9; }
+.dark .wechat-card { background:#352d36; color:#f3eae3; border-color:#5a4850; }
+.dark .wechat-card p,.dark .wechat-card__hint,.dark .wechat-card__eyebrow { color:#e1cbc0!important; }
+@media(max-width:800px) { .hero-art { min-height:390px; } .workbench-kicker { margin-top:38px; } }
+@media(prefers-reduced-motion:reduce) { .studio .stage,.studio .entry-grid a,.studio .reading-list a,.next-article .pager-link { transition:none; } }

@@ -5,6 +5,7 @@ import { clearBookmark, readBookmark, type ReadingBookmark } from '../utils/read
 const href = (path: string) => withBase(path)
 const bookmark = ref<ReadingBookmark | null>(null)
 const bookmarkError = ref('')
+const activeLens = ref<'build' | 'sell'>('build')
 onMounted(() => { bookmark.value = readBookmark() })
 function removeBookmark() {
   if (clearBookmark()) bookmark.value = null
@@ -29,13 +30,18 @@ const stages = [
         <div v-if="bookmark" class="resume-reading"><span>已保存的文章</span><a :href="href(bookmark.path)">继续阅读：{{ bookmark.title }} →</a><button type="button" @click="removeBookmark">清除</button><small v-if="bookmarkError" role="status">{{ bookmarkError }}</small></div>
         <p class="hero-note">开源知识体系 · 从 Agent 出发 · 面向所有创造者</p>
       </div>
-      <div class="hero-art" aria-label="从想法到客户的学习旅程示意">
-        <div class="art-top"><span>THE CREATION JOURNEY</span><span>造与见 / 01</span></div>
-        <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
-        <div class="art-center"><span>IDEA</span><b>↗</b><span>IMPACT</span></div>
-        <div class="art-label art-build"><small>01 / BUILD</small><strong>创造</strong><span>把想法做出来</span></div>
-        <div class="art-label art-sell"><small>02 / SELL</small><strong>连接</strong><span>让价值被看见</span></div>
-        <div class="art-bottom"><span>LEARN BY DOING</span><span>从 0 到 1，然后持续迭代 →</span></div>
+      <div class="hero-art" aria-label="学习路径预览">
+        <div class="workbench-top"><span>FIELD NOTES / 创造笔记</span><span>VOL. 01</span></div>
+        <p class="workbench-kicker">同一个问题，两种视角。</p>
+        <div class="workbench-tabs" role="group" aria-label="选择学习视角">
+          <button type="button" :aria-pressed="activeLens === 'build'" @click="activeLens = 'build'">01 / BUILDER</button>
+          <button type="button" :aria-pressed="activeLens === 'sell'" @click="activeLens = 'sell'">02 / SELLER</button>
+        </div>
+        <div class="workbench-content" aria-live="polite">
+          <template v-if="activeLens === 'build'"><span>把想法变成可以运行的东西</span><h2>构建、测试，<br>再交到人手里。</h2><p>模型原理 → Agent 工程 → 真实场景</p><a :href="href('/agent/cases/enterprise-agent-local-lab')">运行第一个项目 <b>↗</b></a></template>
+          <template v-else><span>从客户的处境开始理解价值</span><h2>倾听、验证，<br>再谈怎么成交。</h2><p>客户访谈 → 价值验证 → 试点报价</p><a :href="href('/10-product-fde/customer-discovery')">开始客户访谈 <b>↗</b></a></template>
+        </div>
+        <div class="workbench-bottom"><span>LEARN / MAKE / SHARE</span><span>01 — 05</span></div>
       </div>
     </section>
     <section class="manifesto"><div class="wrap manifesto-inner"><span>OUR BELIEF / 我们相信</span><p>未来属于既能<strong>理解人</strong>，<br>又能<strong>创造解决方案</strong>的人。</p><p>技术让想法成为可能。对人的理解，让它真正有用。这里用系统知识和真实练习，把两者连接起来。</p></div></section>
