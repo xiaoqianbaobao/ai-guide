@@ -65,9 +65,10 @@ $('#edit-form').addEventListener('submit', async (event) => {
   } catch (error) { if (generation === requestGeneration) show('#review-result', error.message + '；请重新读取草稿。') }
 })
 $('#approve').addEventListener('click', async () => {
-  if (!state.reviewed) return
+  if (!state.reviewed || $('#approve').disabled) return
   const requestGeneration = generation
   const reviewed = state.reviewed
+  $('#approve').disabled = true
   try {
     const result = await request('/api/approve', 'demo-support-reviewer', { draft_id: reviewed.id, reviewed_version: reviewed.version })
     if (generation !== requestGeneration) return
@@ -82,6 +83,17 @@ $('#revoke').addEventListener('click', async () => {
   } catch (error) { show('#review-result', error.message) }
 })
 $('#submit').addEventListener('click', async () => {
-  try { const result = await request('/api/submit', 'demo-support', { draft_id: state.draftId, operation_id: state.operationId }); $('#revoke').disabled = true; show('#submit-result', result) }
-  catch (error) { show('#submit-result', error.message) }
+  if (!state.draftId || !state.operationId || $('#submit').disabled) return
+  const requestGeneration = generation
+  const payload = { draft_id: state.draftId, operation_id: state.operationId }
+  $('#submit').disabled = true
+  try {
+    const result = await request('/api/submit', 'demo-support', payload)
+    if (generation !== requestGeneration) return
+    $('#revoke').disabled = true; show('#submit-result', result)
+  } catch (error) {
+    if (generation === requestGeneration) show('#submit-result', error.message)
+  } finally {
+    if (generation === requestGeneration) $('#submit').disabled = false
+  }
 })
