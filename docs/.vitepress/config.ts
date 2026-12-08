@@ -183,6 +183,7 @@ function buildSidebar() {
       { text: '模块概述', link: '/10-product-fde/' },
       { text: '客户访谈实战', link: '/10-product-fde/customer-discovery' },
       { text: '从试点到第一个客户', link: '/10-product-fde/pilot-to-first-customer' },
+      { text: '第一次报价', link: '/10-product-fde/pricing-first-offer' },
       { text: '从内容到第一个客户', link: '/10-product-fde/content-to-first-customer' },
       { text: '从功能交付到客户成效', link: '/10-product-fde/outcome-over-output/' },
       { text: '人为什么会相信 Agent', link: '/10-product-fde/human-ai-reliance' }
