@@ -175,5 +175,5 @@ Anthropic 于 2026 年 11 月发表的 [Working with AI](https://www.anthropic.c
 - **系统课程／视频与文字记录**：[YC／斯坦福创业课程：Building Product, Talking to Users, and Growing](https://www.ycombinator.com/library/dS-how-to-start-a-startup-building-product-talking-to-users-and-growing)。重点看问题定义和访谈；观看后用一页纸记录目标用户、最近一次问题和当前替代方案。讲座来自消费服务创业场景，迁移到企业采购时需要补充多角色、安全和集成约束。
 - **创始人访谈**：[YC：Google Photos 产品负责人、Bump 联合创始人 David Lieb 访谈](https://www.ycombinator.com/blog/google-photos-product-lead-and-bump-cofounder-david-lieb-with-gustaf-alstromer/)。关注团队如何接触用户；读完设计一次不带推销目标的工作现场观察。
 - **书籍**：[Marty Cagan，《Inspired》，第二版](https://www.oreilly.com/library/view/inspired-2nd-edition/9781119387503/)。公开目录与介绍显示其重点包括产品团队、产品发现和交付；可对照自己的团队检查谁负责验证价值、可行性与可用性。页面可能需要订阅；这里基于公开介绍给出阅读方向，不冒充全书读后评述。
-- **书籍／客户开发**：[Steve Blank 的 Customer Discovery 介绍](https://steveblank.com/2010/08/26/) 与《The Four Steps to the Epiphany》。从客户发现和商业模式假设入手，读时记录哪些问题适用于企业客户、哪些需要按当前环境调整；这里是阅读指引，完整书评待通读后补充。
+- **书籍／客户开发**：[Steve Blank：Customer Development for Web Startups](https://steveblank.com/2010/02/25/customer-development-for-web-startups/) 与《The Four Steps to the Epiphany》。文章比较了企业软件与 Web 创业项目中的客户发现和验证步骤；读时记录哪些问题适用于企业客户、哪些需要按当前环境调整。这里是阅读指引，完整书评待通读后补充。
 - **站内实践**：[Agent 线上评估与回归](../06-eval-evolution/production-evaluation-loop) 与 [企业级 Agent 实战路线](../agent/cases/enterprise-agent-roadmap)：把产品假设落回任务评估与工程验收。
