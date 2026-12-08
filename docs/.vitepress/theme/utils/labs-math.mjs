@@ -52,3 +52,11 @@ export function relianceMetrics(counts) {
     agreement: ratio(correctAccept + wrongReject, total)
   }
 }
+
+/** Teaching estimate in whole hours and whole yuan; not a profit calculation. */
+export function projectQuoteEstimate(values) {
+  if (values.length !== 6 || values.some(n => !Number.isInteger(n) || n < 0 || n > 1000000)) return null
+  const [hours, rate, expenses, support, reserve, quote] = values
+  const cost = hours * rate + expenses + support + reserve
+  return { cost, difference: quote - cost }
+}

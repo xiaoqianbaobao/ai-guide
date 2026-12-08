@@ -1,6 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { rotate2d, attention, cacheProjectionCount, topKProbabilities, sampleIndex, relianceMetrics } from '../docs/.vitepress/theme/utils/labs-math.mjs'
+import { rotate2d, attention, cacheProjectionCount, topKProbabilities, sampleIndex, relianceMetrics, projectQuoteEstimate } from '../docs/.vitepress/theme/utils/labs-math.mjs'
+
+test('project quote estimate accounts for delivery costs without treating difference as profit', () => {
+  assert.deepEqual(projectQuoteEstimate([30, 160, 400, 500, 500, 7500]), { cost: 6200, difference: 1300 })
+  assert.deepEqual(projectQuoteEstimate([45, 160, 400, 500, 500, 7500]), { cost: 8600, difference: -1100 })
+  assert.equal(projectQuoteEstimate([1, -1, 0, 0, 0, 0]), null)
+  assert.equal(projectQuoteEstimate([1, 1.5, 0, 0, 0, 0]), null)
+  assert.equal(projectQuoteEstimate([1, 2]), null)
+})
 
 test('reliance metrics preserve denominators and reject invalid counts', () => {
   assert.deepEqual(relianceMetrics([9, 3, 3, 5]), { total: 20, adoption: .6, wrongAdoption: .375, correctRejection: .25, agreement: .7 })
