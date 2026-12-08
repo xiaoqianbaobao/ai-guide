@@ -233,7 +233,7 @@ def dream(memory_dir, budget):
 - Anthropic，[The components of agent memory](https://www.anthropic.com/research/components-of-agent-memory)（2026-11）
 - Letta 等，[Sleep-time Compute](https://arxiv.org/abs/2504.13171)（2025-04）
 - Hu 等，[Memory in the Age of AI Agents](https://arxiv.org/abs/2512.13564)（综述，2025-12，2026-01 更新）
-- Letta，[Our next phase](https://www.letta.com/blog/our-next-phase)（记忆工具转向文件系统与 git）
+- Letta，[Our next phase](https://www.letta.com/blog/our-next-phase/)（记忆工具转向文件系统与 git）
 
 <div class="key-insight">
   <div class="key-insight-label">核心洞察</div>
