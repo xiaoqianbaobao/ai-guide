@@ -1,6 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { rotate2d, attention, cacheProjectionCount, topKProbabilities, sampleIndex } from '../docs/.vitepress/theme/utils/labs-math.mjs'
+import { rotate2d, attention, cacheProjectionCount, topKProbabilities, sampleIndex, relianceMetrics } from '../docs/.vitepress/theme/utils/labs-math.mjs'
+
+test('reliance metrics preserve denominators and reject invalid counts', () => {
+  assert.deepEqual(relianceMetrics([9, 3, 3, 5]), { total: 20, adoption: .6, wrongAdoption: .375, correctRejection: .25, agreement: .7 })
+  assert.equal(relianceMetrics([9, 3, 0, 0]).wrongAdoption, null)
+  assert.equal(relianceMetrics([0, 0, 0, 0]).adoption, null)
+  assert.equal(relianceMetrics([1, -1, 0, 0]), null)
+  assert.equal(relianceMetrics([1, 1.5, 0, 0]), null)
+})
 
 const close = (a, b, tolerance = 1e-12) => assert.ok(Math.abs(a - b) < tolerance, `${a} != ${b}`)
 

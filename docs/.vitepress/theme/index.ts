@@ -18,6 +18,7 @@ import AttentionMaskLab from './components/AttentionMaskLab.vue'
 import TransformerWorkshop from './components/TransformerWorkshop.vue'
 import DerivedMemoryLab from './components/DerivedMemoryLab.vue'
 import TimelineCoverageLab from './components/TimelineCoverageLab.vue'
+import RelianceMatrixLab from './components/RelianceMatrixLab.vue'
 
 export default {
   Layout,
@@ -36,6 +37,7 @@ export default {
     app.component('TransformerWorkshop', TransformerWorkshop)
     app.component('DerivedMemoryLab', DerivedMemoryLab)
     app.component('TimelineCoverageLab', TimelineCoverageLab)
+    app.component('RelianceMatrixLab', RelianceMatrixLab)
     app.component('Mermaid', defineAsyncComponent(() => import('vitepress-plugin-mermaid/Mermaid.vue')))
   }
 } satisfies Theme

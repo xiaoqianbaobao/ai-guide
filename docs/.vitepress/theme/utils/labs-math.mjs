@@ -38,3 +38,17 @@ export function sampleIndex(probabilities, random) {
   // Floating-point rounding may leave sum just below 1; do not select a filtered item.
   return lastPositive
 }
+
+export function relianceMetrics(counts) {
+  if (counts.length !== 4 || counts.some(n => !Number.isInteger(n) || n < 0 || n > 100)) return null
+  const [correctAccept, correctReject, wrongAccept, wrongReject] = counts
+  const total = counts.reduce((a, b) => a + b, 0)
+  const ratio = (n, d) => d ? n / d : null
+  return {
+    total,
+    adoption: ratio(correctAccept + wrongAccept, total),
+    wrongAdoption: ratio(wrongAccept, wrongAccept + wrongReject),
+    correctRejection: ratio(correctReject, correctAccept + correctReject),
+    agreement: ratio(correctAccept + wrongReject, total)
+  }
+}

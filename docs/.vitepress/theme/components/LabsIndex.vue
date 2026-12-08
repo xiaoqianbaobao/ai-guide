@@ -7,7 +7,8 @@ const labs = [
   { category: 'Agent 工程', title: '工单超时后，对账还是重试？', description: '选择故障时点，对比原 ID 与新 ID 重试，观察下游是否出现重复工单。', outcome: '理解未知状态、幂等与对账的边界', href: '/agent/cases/cross-service-write-recovery#recovery-lab-title', article: '/agent/cases/cross-service-write-recovery' },
   { category: 'Agent 工程', title: '摘要的来源被撤权，还能读取吗？', description: '切换用户、来源授权与版本，观察多来源摘要的保守读取规则。', outcome: '理解摘要来源、撤权与缓存的关系', href: '/09-data-governance/knowledge-access-lifecycle#memory-lab-title', article: '/09-data-governance/knowledge-access-lifecycle' },
   { category: 'Agent 工程', title: '并发操作耗时为什么不能直接相加？', description: '调整两项操作的重叠范围，观察墙钟时间与耗时之和的差异。', outcome: '理解重叠、覆盖时间和归因边界', href: '/agent/cases/agent-latency-observability#timeline-lab-title', article: '/agent/cases/agent-latency-observability' },
-  { category: '数学与评估', title: '20 次都没失败，说明什么？', description: '调整测试次数和假设失败率，比较零失败概率与置信区间上界。', outcome: '区分已观察结果、假设和估计', href: '/models/probability-for-agent-evals#zero-lab-title', article: '/models/probability-for-agent-evals' }
+  { category: '数学与评估', title: '20 次都没失败，说明什么？', description: '调整测试次数和假设失败率，比较零失败概率与置信区间上界。', outcome: '区分已观察结果、假设和估计', href: '/models/probability-for-agent-evals#zero-lab-title', article: '/models/probability-for-agent-evals' },
+  { category: '产品与 FDE', title: '采纳率高，说明人机协作安全吗？', description: '调整已核验建议的四种结果，比较采纳率与错误建议被采纳的比例。', outcome: '区分不同指标的分母和业务含义', href: '/10-product-fde/human-ai-reliance#reliance-lab-title', article: '/10-product-fde/human-ai-reliance' }
 ]
 </script>
 
