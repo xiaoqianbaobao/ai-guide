@@ -141,6 +141,11 @@ try {
     await click('.chapter-progress button:nth-of-type(3)')
     if (await evaluate(`localStorage.getItem('zaoyujian-transformer-chapter') !== null`)) throw new Error('未清除保存的章节')
     await noOverflow()
+    await navigate('10-product-fde/human-ai-reliance.html', '.quiz')
+    await click('.quiz input[value="check"]')
+    await click('.quiz .quiz-action')
+    await contains('.quiz [role="status"]', '判断正确')
+    await noOverflow()
     console.log(`${width}px：3 个互动实验通过`)
   }
   await evaluate(`localStorage.setItem('zaoyujian-transformer-chapter', '99')`)
