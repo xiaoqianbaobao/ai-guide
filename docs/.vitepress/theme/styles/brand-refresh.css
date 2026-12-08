@@ -9,6 +9,7 @@
 .dark .next-sidebar a[aria-current] { background:#eba77620; }
 .next-article { border-radius:4px; box-shadow:0 7px 28px #32283b0a; }
 .next-article h1,.next-article h2 { letter-spacing:-.025em; }
+.next-article .mermaid { background:#fbf6ee; color:#292b3c; }
 .next-article .pager-link { transition:border-color .18s,transform .18s; }
 .next-article .pager-link:hover { border-color:var(--next-accent); transform:translateY(-2px); }
 .wechat-rail__trigger svg { color:var(--next-accent); }
