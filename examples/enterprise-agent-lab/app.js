@@ -1,6 +1,38 @@
 const $ = (selector) => document.querySelector(selector)
 const state = { reviewed: null, operationId: null, draftId: null }
 let generation = 0
+const operationPrefix = 'agent-lab-operation:'
+const lastDraftKey = 'agent-lab-last-draft'
+const validDraft = (value) => typeof value === 'string' && /^[a-f0-9]{32}$/.test(value)
+function readSaved(draftId) {
+  if (!validDraft(draftId)) return null
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(operationPrefix + draftId) || 'null')
+    if (saved && saved.draftId === draftId && /^[a-f0-9]{64}$/.test(saved.version) &&
+        typeof saved.operationId === 'string' && /^[a-f0-9-]{36}$/.test(saved.operationId)) return saved
+  } catch { /* unavailable or invalid storage */ }
+  return null
+}
+function saveOperation(reviewed, operationId) {
+  try {
+    sessionStorage.setItem(operationPrefix + reviewed.id, JSON.stringify({ draftId: reviewed.id, version: reviewed.version, operationId }))
+    sessionStorage.setItem(lastDraftKey, reviewed.id)
+    $('#restore-draft').hidden = false
+    show('#recovery-status', '操作 ID 已保存在本标签页，刷新后可读取上次草稿。')
+  } catch { show('#recovery-status', '浏览器存储不可用；刷新后无法找回操作 ID。') }
+}
+try {
+  const last = sessionStorage.getItem(lastDraftKey)
+  if (readSaved(last)) $('#restore-draft').hidden = false
+} catch { /* The current session can still run without browser storage. */ }
+$('#restore-draft').addEventListener('click', () => {
+  try {
+    const last = sessionStorage.getItem(lastDraftKey)
+    if (!readSaved(last)) { $('#restore-draft').hidden = true; show('#recovery-status', '没有可读取的本地记录。'); return }
+    $('#draft-id').value = last
+    $('#review-form').requestSubmit()
+  } catch { show('#recovery-status', '浏览器存储不可用，无法读取记录。') }
+})
 async function request(path, token, payload) {
   const options = { headers: { 'X-Demo-Token': token } }
   if (payload !== undefined) {
@@ -50,6 +82,14 @@ $('#review-form').addEventListener('submit', async (event) => {
     state.reviewed = reviewed
     show('#review-result', state.reviewed); $('#approve').disabled = false
     $('#edit-text').value = state.reviewed.text; $('#edit-text').disabled = false; $('#update-draft').disabled = false
+    const saved = readSaved(reviewed.id)
+    if (saved && saved.version === reviewed.version && reviewed.approved_by) {
+      state.draftId = reviewed.id; state.operationId = saved.operationId
+      $('#approve').disabled = true; $('#submit').disabled = false
+      show('#recovery-status', '已找回同一操作 ID；请核对草稿后重试，实际结果以服务端为准。')
+    } else if (saved) {
+      show('#recovery-status', '草稿版本或批准状态已变化，不能自动恢复旧操作；请核对服务端状态。')
+    }
   } catch (error) { if (generation === requestGeneration) show('#review-result', error.message) }
 })
 $('#edit-form').addEventListener('submit', async (event) => {
@@ -72,7 +112,7 @@ $('#approve').addEventListener('click', async () => {
   try {
     const result = await request('/api/approve', 'demo-support-reviewer', { draft_id: reviewed.id, reviewed_version: reviewed.version })
     if (generation !== requestGeneration) return
-    state.draftId = reviewed.id; state.operationId = crypto.randomUUID(); $('#submit').disabled = false; $('#revoke').disabled = false
+    state.draftId = reviewed.id; state.operationId = crypto.randomUUID(); saveOperation(reviewed, state.operationId); $('#submit').disabled = false; $('#revoke').disabled = false
     show('#review-result', result)
   } catch (error) { if (generation === requestGeneration) { resetReview(); show('#review-result', error.message + '；请重新读取草稿。') } }
 })
