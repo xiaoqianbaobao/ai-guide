@@ -78,6 +78,7 @@ try {
     await click('.stage-grid button:nth-child(3)')
     await contains('.stage-detail', '先运行一个本地闭环')
     if (!await evaluate(`document.querySelector('.stage-grid button:nth-child(3)')?.getAttribute('aria-pressed') === 'true' && document.querySelector('.stage-detail a')?.getAttribute('href').includes('enterprise-agent-local-lab')`)) throw new Error('学习阶段的选中状态或入口不正确')
+    if (width < 500 && !await evaluate(`(() => { const grid = document.querySelector('.stage-grid'), hint = document.querySelector('.stage-hint'); return grid.scrollWidth > grid.clientWidth && getComputedStyle(hint).display !== 'none' })()`)) throw new Error('手机学习路线应可横向浏览并提供提示')
     await noOverflow()
     await navigate('09-data-governance/knowledge-access-lifecycle.html', '.memory-lab')
     if (width < 500) {

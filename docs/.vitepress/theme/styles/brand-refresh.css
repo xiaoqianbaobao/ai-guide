@@ -35,6 +35,7 @@
 .stage-fallback { padding-top:16px; padding-bottom:28px; }
 .stage-fallback ul { display:flex; flex-wrap:wrap; gap:12px 24px; padding-left:20px; }
 .studio .stage-fallback a { color:var(--green); text-decoration:underline; text-underline-offset:3px; }
+.stage-hint { display:none; }
 .studio .reading-list a:hover { background:#e9ded3; }
 .studio .text-link { color:#914222!important; }
 .stage-no,.entry-grid span,.reading-list span { color:#8a5a49; }
@@ -82,4 +83,10 @@
 .dark .wechat-card p,.dark .wechat-card__hint,.dark .wechat-card__eyebrow { color:#e1cbc0!important; }
 @media(max-width:800px) { .hero-art { min-height:390px; } .workbench-kicker { margin-top:38px; } }
 @media(max-width:600px) { .stage-detail { flex-direction:column; align-items:start; padding:23px; gap:10px; } }
+@media(max-width:600px) {
+  .stage-hint { display:block; color:var(--muted); font-size:12px; margin:-20px 0 12px; }
+  .stage-grid { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(160px,72%); overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x proximity; scrollbar-width:thin; }
+  .studio .stage { min-height:150px; scroll-snap-align:start; }
+  .stage h3 { margin-top:18px; }
+}
 @media(prefers-reduced-motion:reduce) { .studio .stage,.studio .entry-grid a,.studio .reading-list a,.next-article .pager-link { transition:none; } }
