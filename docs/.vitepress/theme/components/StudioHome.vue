@@ -46,8 +46,12 @@ const stagePrompts = [
           <button type="button" :aria-pressed="activeLens === 'sell'" @click="activeLens = 'sell'">02 / SELLER</button>
         </div>
         <div class="workbench-content" aria-live="polite">
-          <template v-if="activeLens === 'build'"><span>把想法变成可以运行的东西</span><h2>构建、测试，<br>再交到人手里。</h2><p>模型原理 → Agent 工程 → 真实场景</p><a :href="href('/agent/cases/enterprise-agent-local-lab')">运行第一个项目 <b>↗</b></a></template>
-          <template v-else><span>从客户的处境开始理解价值</span><h2>倾听、验证，<br>再谈怎么成交。</h2><p>客户访谈 → 价值验证 → 试点报价</p><a :href="href('/10-product-fde/customer-discovery')">开始客户访谈 <b>↗</b></a></template>
+          <Transition name="workbench">
+            <div :key="activeLens" class="workbench-content__panel">
+              <template v-if="activeLens === 'build'"><span>把想法变成可以运行的东西</span><h2>构建、测试，<br>再交到人手里。</h2><p>模型原理 → Agent 工程 → 真实场景</p><a :href="href('/agent/cases/enterprise-agent-local-lab')">运行第一个项目 <b>↗</b></a></template>
+              <template v-else><span>从客户的处境开始理解价值</span><h2>倾听、验证，<br>再谈怎么成交。</h2><p>客户访谈 → 价值验证 → 试点报价</p><a :href="href('/10-product-fde/customer-discovery')">开始客户访谈 <b>↗</b></a></template>
+            </div>
+          </Transition>
         </div>
         <div class="workbench-bottom"><span>LEARN / MAKE / SHARE</span><span>01 — 05</span></div>
       </div>
