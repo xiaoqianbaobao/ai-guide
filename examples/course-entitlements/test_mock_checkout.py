@@ -1,4 +1,5 @@
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 from tempfile import TemporaryDirectory
 import unittest
 from mock_checkout import Lab
@@ -31,6 +32,19 @@ class EntitlementTests(unittest.TestCase):
         self.lab.apply_snapshot('o1', 100, 'CNY', 'paid', 1)
         with self.assertRaises(ValueError):
             self.lab.apply_snapshot('o1', 100, 'CNY', 'refunded', 1)
+
+    def test_snapshot_amount_must_be_positive_integer_minor_units(self):
+        for value in (100.0, True, '100', 0, -1):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.lab.apply_snapshot('o1', value, 'CNY', 'paid', 1)
+        self.assertFalse(self.lab.has_access('alice', 'course'))
+
+    def test_concurrent_paid_and_refunded_snapshots_do_not_restore_access(self):
+        snapshots = [('paid', 1), ('refunded', 2)]
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            list(pool.map(lambda item: self.lab.apply_snapshot('o1', 100, 'CNY', *item), snapshots))
+        self.assertFalse(self.lab.has_access('alice', 'course'))
+        self.assertFalse(self.lab.apply_snapshot('o1', 100, 'CNY', 'paid', 1))
 
     def test_refund_one_order_keeps_other_paid_purchase(self):
         self.lab.create('o2', 'alice', 'course', 100, 'CNY')

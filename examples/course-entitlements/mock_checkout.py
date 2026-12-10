@@ -17,7 +17,11 @@ class Lab:
 
     def apply_snapshot(self, order, amount, currency, state, version):
         """Apply a trusted mock provider snapshot with a per-order monotonic version."""
-        if state not in ('pending', 'paid', 'refunded') or type(version) is not int or version <= 0:
+        if (not isinstance(order, str) or not order.strip()
+                or type(amount) is not int or amount <= 0
+                or not isinstance(currency, str) or not currency.strip()
+                or state not in ('pending', 'paid', 'refunded')
+                or type(version) is not int or version <= 0):
             raise ValueError('invalid snapshot')
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute('BEGIN IMMEDIATE')
