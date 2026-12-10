@@ -24,6 +24,14 @@
 .studio a:hover { opacity:1; }
 .studio .stage,.studio .entry-grid a,.studio .reading-list a { transition:background-color .18s,transform .18s; }
 .studio .stage:hover,.studio .entry-grid a:hover { background:#f1dfd0; transform:translateY(-3px); }
+.studio .stage { display:block; width:100%; text-align:left; color:var(--ink); background:transparent; cursor:pointer; }
+.studio .stage[aria-pressed="true"] { background:#f1dfd0; box-shadow:inset 0 -3px #a24e29; }
+.stage-detail { display:flex; align-items:end; justify-content:space-between; gap:24px; padding:28px 30px; background:#292d46; color:#fff8ef; }
+.stage-detail div>span { color:#ffc8a0; font-size:10px; letter-spacing:.12em; font-weight:700; }
+.stage-detail h3 { margin:9px 0 6px; font-size:24px; }
+.stage-detail p { margin:0; color:#e6dcd7; font-size:14px; line-height:1.7; }
+.studio .stage-detail a { flex:none; color:#ffd0aa; font-size:14px; font-weight:700; padding:10px 0; }
+.stage-detail a:hover { text-decoration:underline; text-underline-offset:4px; }
 .studio .reading-list a:hover { background:#e9ded3; }
 .studio .text-link { color:#914222!important; }
 .stage-no,.entry-grid span,.reading-list span { color:#8a5a49; }
@@ -61,6 +69,7 @@
 .dark .studio .abilities,.dark .studio .featured { background:#282632; }
 .dark .studio .entry-grid a { background:#302b36; border-color:#51464d; }
 .dark .studio .stage:hover,.dark .studio .entry-grid a:hover,.dark .studio .reading-list a:hover { background:#493b3b; }
+.dark .studio .stage[aria-pressed="true"] { background:#493b3b; box-shadow:inset 0 -3px #ffc096; }
 .dark .studio .ability { color:#292238; }
 .dark .studio .ability a { color:#292238; }
 .dark .studio .text-link { color:#ffc096!important; }
@@ -69,4 +78,5 @@
 .dark .wechat-card { background:#352d36; color:#f3eae3; border-color:#5a4850; }
 .dark .wechat-card p,.dark .wechat-card__hint,.dark .wechat-card__eyebrow { color:#e1cbc0!important; }
 @media(max-width:800px) { .hero-art { min-height:390px; } .workbench-kicker { margin-top:38px; } }
+@media(max-width:600px) { .stage-detail { flex-direction:column; align-items:start; padding:23px; gap:10px; } }
 @media(prefers-reduced-motion:reduce) { .studio .stage,.studio .entry-grid a,.studio .reading-list a,.next-article .pager-link { transition:none; } }

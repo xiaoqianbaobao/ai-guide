@@ -75,6 +75,9 @@ try {
     if (!await evaluate(`document.querySelector('.workbench-tabs button:nth-child(2)')?.getAttribute('aria-pressed') === 'true'`)) throw new Error('学习视角的选中状态不正确')
     await click('.workbench-tabs button:nth-child(1)')
     await contains('.workbench-content', '构建、测试')
+    await click('.stage-grid button:nth-child(3)')
+    await contains('.stage-detail', '先运行一个本地闭环')
+    if (!await evaluate(`document.querySelector('.stage-grid button:nth-child(3)')?.getAttribute('aria-pressed') === 'true' && document.querySelector('.stage-detail a')?.getAttribute('href').includes('enterprise-agent-local-lab')`)) throw new Error('学习阶段的选中状态或入口不正确')
     await noOverflow()
     await navigate('09-data-governance/knowledge-access-lifecycle.html', '.memory-lab')
     if (width < 500) {
