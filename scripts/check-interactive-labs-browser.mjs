@@ -202,6 +202,18 @@ try {
   }
   if (readingWidths[1] < readingWidths[0] - 2) throw new Error(`桌面断点导致正文变窄：${readingWidths.join(' → ')} px`)
   console.log(`1450 → 1451px：正文宽度 ${readingWidths.join(' → ')} px`)
+  // The interactive route should remain navigable when scripts are disabled.
+  await call('Emulation.setScriptExecutionDisabled', { value: true })
+  try {
+    await call('Page.navigate', { url: site.href })
+    await delay(1000)
+    const fallback = await evaluate(`(() => { const el = document.querySelector('.stage-fallback'); return { visible: !!el && getComputedStyle(el).display !== 'none', links: el?.querySelectorAll('a[href]').length || 0 } })()`)
+    if (!fallback.visible || fallback.links !== 5) throw new Error('禁用脚本时五个学习阶段入口不可用')
+    await noOverflow()
+    console.log('禁用脚本：五个学习阶段入口可见')
+  } finally {
+    await call('Emulation.setScriptExecutionDisabled', { value: false })
+  }
 } finally {
   socket.close()
   await fetch(new URL(`/json/close/${tab.id}`, debug)).catch(() => {})

@@ -32,6 +32,9 @@
 .stage-detail p { margin:0; color:#e6dcd7; font-size:14px; line-height:1.7; }
 .studio .stage-detail a { flex:none; color:#ffd0aa; font-size:14px; font-weight:700; padding:10px 0; }
 .stage-detail a:hover { text-decoration:underline; text-underline-offset:4px; }
+.stage-fallback { padding-top:16px; padding-bottom:28px; }
+.stage-fallback ul { display:flex; flex-wrap:wrap; gap:12px 24px; padding-left:20px; }
+.studio .stage-fallback a { color:var(--green); text-decoration:underline; text-underline-offset:3px; }
 .studio .reading-list a:hover { background:#e9ded3; }
 .studio .text-link { color:#914222!important; }
 .stage-no,.entry-grid span,.reading-list span { color:#8a5a49; }
