@@ -13,8 +13,9 @@ Seller 负责将已验证的产品价值传达给客户、开发机会、报价�
 
 1. [递归自我改进：把 AI 能力预测读成一个可质疑的经济模型](./recursive-self-improvement-and-ai-progress)：拆解 Anthropic Institute 的工作论文，理解反馈回路、最弱环节、情景网格，以及能力增长和现实生产率之间的距离。
 2. [Coding Agent 会让知识工作更高产吗？](/10-product-fde/coding-agents-and-knowledge-work)：转向另一类问题——随机提供工具后，采用与项目启动有没有变成更多已完成工作？学习读因果证据、选择偏差和工作流瓶颈。
+3. [Agent 越多，人为什么越忙？设计可控的人工复核队列](./agent-attention-queue)：把组织研究转成 Builder 可实现的系统设计，测量 Agent 输出引起的复核需求、积压、质量和业务结果。
 
-两篇研究关注不同层面：一篇是基于厂商能力指标和经济模型的情景推演；另一篇是社会科学研究者样本中的六个月随机接入试验。它们的指标、样本与研究设计不同，不能将数字合并成一条“AI 生产率曲线”。可以再对照 [OpenAI 的研究加速观察](https://openai.com/index/research-acceleration-jagged-frontier/)：它提供公司内部任务成功率和工作方式观察，同样需要按各自的口径阅读。
+这三篇材料关注不同层面：一篇是基于厂商能力指标和经济模型的情景推演；一篇是社会科学研究者样本中的随机接入试验；一篇是 Anthropic 内部用工与工作流变化的观察及探索性估计。它们的指标、样本与研究设计不同，不能将数字合并成一条“AI 生产率曲线”。可以再对照 [OpenAI 的研究加速观察](https://openai.com/index/research-acceleration-jagged-frontier/)：它提供公司内部任务成功率和工作方式观察，同样需要按各自的口径阅读。
 
 ## 后续方向
 

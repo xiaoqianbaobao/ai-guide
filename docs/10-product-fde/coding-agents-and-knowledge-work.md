@@ -201,6 +201,7 @@ Seller 负责在 Builder 给出能力边界、质量证据、支持成本和风�
 - Lyttelton、Massenkoff、Wilmers：[Coding agents in the social sciences](https://www.anthropic.com/research/working-papers/2026-03/coding-agents-in-the-social-sciences.pdf)（Anthropic Institute Working Paper No. 2026-03；2026-12）
 - OpenAI：[Research acceleration: The jagged frontier](https://openai.com/index/research-acceleration-jagged-frontier/)（2026-11-18；OpenAI 内部任务级采用与能力测量，与社会科学随机试验研究的对象和指标不同，不能直接比较数字。）
 - 站内延伸：[递归自我改进与 AI 进步速度](/11-economics/recursive-self-improvement-and-ai-progress)：从组织中的工作流瓶颈，转到能力反馈模型；比较前先区分观测数据、模型假设与随机试验结果。
+- 站内延伸：[Agent 越多，人为什么越忙？设计可控的人工复核队列](/11-economics/agent-attention-queue)：继续追踪 Agent 加速之后的人审容量、注意力成本和组织责任。
 - 站内：[Agent 产品如何证明价值](./outcome-over-output)、[设计并评估产品试点](./pilot-to-first-customer)、[概率与 Agent 评估](../models/probability-for-agent-evals)
 
 **研究核验日期：2026-12-11。** 文中论文结果按照官方研究页和工作论文表述；示例公式用于解释局部提速的上限，不是该研究的实测值，也不是客户承诺。

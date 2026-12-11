@@ -59,6 +59,7 @@ flowchart LR
 
 - [经济、组织与策略专题](/11-economics/)：理解能力、研发投入、组织采用与客户价值之间的转换关系。
 - [递归自我改进与 AI 进步速度](/11-economics/recursive-self-improvement-and-ai-progress)：拆解 Anthropic Institute 的反馈模型和预测边界，练习把宏观能力趋势转成能验证、也能被证伪的产品假设。
+- [Agent 工作中的注意力瓶颈](/11-economics/agent-attention-queue)：用容量预算、人工复核队列和质量结果，判断增加 Agent 并发是否让真实工作更顺畅。
 
 ### 06 · 企业交付与实战
 

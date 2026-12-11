@@ -42,5 +42,6 @@ export default {
     app.component('IdeaToCustomerNotebook', defineAsyncComponent(() => import('./components/IdeaToCustomerNotebook.vue')))
     app.component('WorkflowBottleneckLab', defineAsyncComponent(() => import('./components/WorkflowBottleneckLab.vue')))
     app.component('EvaluationEvidenceExplorer', defineAsyncComponent(() => import('./components/EvaluationEvidenceExplorer.vue')))
+    app.component('AgentReviewQueueLab', defineAsyncComponent(() => import('./components/AgentReviewQueueLab.vue')))
   }
 } satisfies Theme

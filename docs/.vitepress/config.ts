@@ -144,7 +144,8 @@ export default defineConfig({
             text: '05 · 经济学、心理与组织',
             items: [
               { text: '专题概览', link: '/11-economics/' },
-              { text: '递归自我改进与 AI 进步速度', link: '/11-economics/recursive-self-improvement-and-ai-progress' }
+              { text: '递归自我改进与 AI 进步速度', link: '/11-economics/recursive-self-improvement-and-ai-progress' },
+              { text: 'Agent 工作中的注意力瓶颈', link: '/11-economics/agent-attention-queue' }
             ]
           },
           {
@@ -476,7 +477,8 @@ function sidebarDataGovernance() {
 function sidebarEconomics() {
   return [{ text: '经济、组织与策略', collapsed: false, items: [
     { text: '模块概述', link: '/11-economics/' },
-    { text: '递归自我改进与 AI 进步速度', link: '/11-economics/recursive-self-improvement-and-ai-progress' }
+    { text: '递归自我改进与 AI 进步速度', link: '/11-economics/recursive-self-improvement-and-ai-progress' },
+    { text: 'Agent 工作中的注意力瓶颈', link: '/11-economics/agent-attention-queue' }
   ] }]
 }
 

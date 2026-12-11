@@ -72,7 +72,8 @@ for (const route of [
   '/02-agent-core/', '/03-memory/', '/04-multi-agent/',
   '/05-tools-frameworks/', '/05-tools-frameworks/agent-skills/', '/05-tools-frameworks/interoperable-context',
   '/06-eval-evolution/', '/07-ontology/', '/08-self-evolving-skills/', '/09-data-governance/',
-  '/11-economics/', '/05-tools-frameworks/agent-engineering-loop/', '/agent/',
+  '/11-economics/', '/11-economics/agent-attention-queue',
+  '/05-tools-frameworks/agent-engineering-loop/', '/agent/',
   '/guide/enterprise-agent-course'
 ]) {
   if (!builderLinks.has(route)) failures.push(`Builder 导航缺少全链路入口 ${route}`)
