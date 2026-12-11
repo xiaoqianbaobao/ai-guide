@@ -100,7 +100,7 @@ export default defineConfig({
         text: 'Builder',
         items: [
           {
-            text: '产品与用户',
+            text: '01 · 发现问题与定义产品',
             items: [
               { text: 'Builder 全链路', link: '/builder/' },
               { text: '产品与 FDE', link: '/10-product-fde/' },
@@ -109,37 +109,49 @@ export default defineConfig({
             ]
           },
           {
-            text: '数学、模型与 Agent',
+            text: '02 · 数学、编程与模型基础',
             items: [
+              { text: 'Python 入门', link: '/models/python-basics/' },
               { text: '数学与模型基础', link: '/models/' },
               { text: '语言模型基础', link: '/01-llm-foundations/' },
+              { text: 'CNN：从像素到特征', link: '/models/cnn-from-pixels-to-features' },
+              { text: '图神经网络与消息传递', link: '/models/gnn-message-passing' },
+              { text: '梯度下降与优化', link: '/models/gradient-descent-from-error' }
+            ]
+          },
+          {
+            text: '03 · Agent、知识与上下文',
+            items: [
               { text: 'Agent 核心机制', link: '/02-agent-core/' },
               { text: 'Memory 体系', link: '/03-memory/' },
-              { text: '多 Agent 系统', link: '/04-multi-agent/' }
+              { text: '多 Agent 系统', link: '/04-multi-agent/' },
+              { text: 'Agent Skills', link: '/05-tools-frameworks/agent-skills/' },
+              { text: '可互操作的上下文', link: '/05-tools-frameworks/interoperable-context' }
             ]
           },
           {
-            text: '工程、测试与运行',
+            text: '04 · 工程、测试与运行',
             items: [
               { text: '工具与框架', link: '/05-tools-frameworks/' },
-              { text: '可互操作的上下文', link: '/05-tools-frameworks/interoperable-context' },
               { text: '评估与进化', link: '/06-eval-evolution/' },
-              { text: '数据治理', link: '/09-data-governance/' }
+              { text: '数据治理', link: '/09-data-governance/' },
+              { text: '知识本体与业务语义', link: '/07-ontology/' },
+              { text: '自我改进系统', link: '/08-self-evolving-skills/' },
+              { text: 'Agent 工程闭环', link: '/05-tools-frameworks/agent-engineering-loop/' }
             ]
           },
           {
-            text: '经济、组织与策略',
+            text: '05 · 经济学、心理与组织',
             items: [
               { text: '专题概览', link: '/11-economics/' },
               { text: '递归自我改进与 AI 进步速度', link: '/11-economics/recursive-self-improvement-and-ai-progress' }
             ]
           },
           {
-            text: '企业项目实战',
+            text: '06 · 企业交付与实战',
             items: [
               { text: 'Agent 案例与项目', link: '/agent/' },
-              { text: '企业 Agent 项目课', link: '/guide/enterprise-agent-course' },
-              { text: '互动实验室', link: '/guide/labs' }
+              { text: '企业 Agent 项目课', link: '/guide/enterprise-agent-course' }
             ]
           }
         ]
@@ -148,7 +160,7 @@ export default defineConfig({
         text: 'Seller',
         items: [
           {
-            text: '销售与成交',
+            text: '销售：从客户线索到成交',
             items: [
               { text: 'Seller 路线', link: '/seller/' },
               { text: '内容获客与客户开发', link: '/10-product-fde/content-to-first-customer' },

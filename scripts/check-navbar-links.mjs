@@ -67,10 +67,12 @@ const seller = navItem('Seller')
 if (!builder || !seller) failures.push('主导航必须同时包含 Builder 和 Seller 路线')
 const builderLinks = new Set(linksWithin(builder))
 for (const route of [
-  '/builder/', '/10-product-fde/', '/models/', '/01-llm-foundations/',
+  '/builder/', '/10-product-fde/', '/models/', '/models/python-basics/', '/01-llm-foundations/',
+  '/models/cnn-from-pixels-to-features', '/models/gnn-message-passing', '/models/gradient-descent-from-error',
   '/02-agent-core/', '/03-memory/', '/04-multi-agent/',
-  '/05-tools-frameworks/', '/05-tools-frameworks/interoperable-context',
-  '/06-eval-evolution/', '/09-data-governance/', '/11-economics/', '/agent/',
+  '/05-tools-frameworks/', '/05-tools-frameworks/agent-skills/', '/05-tools-frameworks/interoperable-context',
+  '/06-eval-evolution/', '/07-ontology/', '/08-self-evolving-skills/', '/09-data-governance/',
+  '/11-economics/', '/05-tools-frameworks/agent-engineering-loop/', '/agent/',
   '/guide/enterprise-agent-course'
 ]) {
   if (!builderLinks.has(route)) failures.push(`Builder 导航缺少全链路入口 ${route}`)

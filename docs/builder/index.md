@@ -26,37 +26,44 @@ flowchart LR
 
 ## 按你要解决的问题进入
 
-### 产品、用户研究与 FDE
+### 01 · 发现问题与定义产品
 
 - [产品与 FDE 模块](/10-product-fde/)：从用户访谈、任务选择到试点假设；这些是 Builder 的问题发现与产品验证工作。
 - [设计并评估产品试点](/10-product-fde/pilot-to-first-customer)：建立对照、成本、安全边界和停止条件，让后续销售承诺有可检查的产品证据。
 - [从想法到第一个真实客户实践路线](/guide/idea-to-customer)：沿一个教学案例完成发现、定义、构建和试点准备，最后把销售成交交给 Seller 路线。
 - [结果优先于功能清单](/10-product-fde/outcome-over-output)：把功能、用户行为和业务结果分开测量。
 
-### 数学、模型与 Agent
+### 02 · 数学、编程与模型基础
 
 - [数学与模型基础](/models/)：线性代数、概率、优化、CNN 与 GNN，按工作问题选学。
+- [Python 入门](/models/python-basics/)：为运行小实验、读懂工程示例建立编程基础。
 - [语言模型基础](/01-llm-foundations/)：从 Token、Embedding、Attention 到推理机制。
-- [Agent 核心机制](/02-agent-core/)与 [Memory 体系](/03-memory/)：理解工具、状态、上下文、记忆及其边界。
+- [CNN](/models/cnn-from-pixels-to-features)、[图神经网络](/models/gnn-message-passing)与[梯度下降](/models/gradient-descent-from-error)：从计算过程理解现代 AI 系统使用的模型与优化。
 
-### 工程架构与集成
+### 03 · Agent、知识与上下文
+
+- [Agent 核心机制](/02-agent-core/)、[Memory 体系](/03-memory/)与[多 Agent 系统](/04-multi-agent/)：理解工具、状态、记忆以及分工协作的边界。
+- [Agent Skills](/05-tools-frameworks/agent-skills)：把一套可重复的任务流程整理成可发现、可维护的能力包。
+- [可互操作的上下文](/05-tools-frameworks/interoperable-context)：阅读行业倡议的中文译意，分析跨 Agent 复用资料时的格式、语义、权限、撤回和验收问题。
+
+### 04 · 工程、测试与运行
 
 - [工具与框架](/05-tools-frameworks/)：MCP、Skills、Harness、框架设计和真实实现。
-- [可互操作的上下文](/05-tools-frameworks/interoperable-context)：阅读行业倡议的中文译意，继续分析跨 Agent 复用知识时的格式、语义、权限、撤回与验收问题。
 - [本体论与知识表示](/07-ontology/)：将业务概念、关系和约束表达为可供系统使用的知识结构。
 - [自进化 Skills](/08-self-evolving-skills/)：理解如何从执行记录中改进技能，同时控制变更风险。
-
-### 测试、治理与持续运营
-
 - [评估与进化](/06-eval-evolution/)：用任务结果、失败样例和线上回归验证系统质量。
 - [数据治理](/09-data-governance/)：处理权限、数据边界、留存与审计。
-- [企业 Agent 实战路线](/agent/cases/enterprise-agent-roadmap)：从可运行切片走向受控试点与上线验收。
-- [互动学习实验室](/guide/labs)：用可操作的实验理解模型、Agent 与产品决策。
+- [Agent 工程闭环](/05-tools-frameworks/agent-engineering-loop)：把长任务、权限、可观测性和故障恢复串起来。
 
-### 经济、组织与策略
+### 05 · 经济学、心理与组织
 
 - [经济、组织与策略专题](/11-economics/)：理解能力、研发投入、组织采用与客户价值之间的转换关系。
 - [递归自我改进与 AI 进步速度](/11-economics/recursive-self-improvement-and-ai-progress)：拆解 Anthropic Institute 的反馈模型和预测边界，练习把宏观能力趋势转成能验证、也能被证伪的产品假设。
+
+### 06 · 企业交付与实战
+
+- [企业 Agent 实战路线](/agent/cases/enterprise-agent-roadmap)：从可运行切片走向受控试点与上线验收。
+- [互动学习实验室](/guide/labs)：用可操作的实验理解模型、Agent 与产品决策。
 
 ## Builder 与 Seller 怎么协作
 
