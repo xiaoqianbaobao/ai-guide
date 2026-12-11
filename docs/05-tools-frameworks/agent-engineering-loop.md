@@ -6,9 +6,9 @@ module: tools
 
 # Agent 工程闭环：从长任务到可恢复系统
 
-<ArticleHeader module="工具与框架" :tags="['工程', '实践']" reading-time="12 分钟" prerequisite="了解 Tool Use、上下文与 Harness" summary="用明确的状态、受控副作用和可验证的交付物，把一次 Agent 调用变成能够中断、恢复和评估的工程系统。" />
+<ArticleHeader module="工具与框架" :tags="['工程', '实践']" reading-time="18 分钟" prerequisite="了解 Tool Use、上下文与 Harness" summary="用明确的状态、受控副作用和可验证的交付物，把一次 Agent 调用变成能够中断、恢复和评估的工程系统。" />
 
-> 最后核验：2026-11-15。本文的流程是工程设计建议，示例是虚构场景，不代表已经运行过的实验结果。
+> 最后核验：2026-12-11。本文的流程是工程设计建议，示例是虚构场景，不代表已经运行过的实验结果。
 
 ## 从一个真实类型的任务出发
 
@@ -104,6 +104,65 @@ print(json.dumps(event, ensure_ascii=False))
 对照一个失败案例：如果检索结果不足，事件里的 `result_count=0` 可以帮助识别召回问题；它不能告诉我们某条引用是否支持结论。要评估引用质量，应在授权的隔离评估环境中使用脱敏样本和可追溯证据，而不是扩大生产日志采集范围。日志记录与评估样本是两种不同的数据使用，需要分别设定权限与生命周期。
 
 先为任务建立小规模、可复用的评估集：正常任务、缺失信息、恶意或冲突指令、工具失败、超时和重启恢复。分别检查最终结果、关键步骤、违规副作用、成本与耗时；对主观质量设定可审阅标准，并对自动评分抽样人工复核。线上监控应关注成功率、重试率、人工接管、成本与延迟，同时按版本比较，避免平均值掩盖失败。
+
+## Agent 做得更快，不等于业务交付更快
+
+部署之前，把“Agent 的任务通过率”和“从请求到业务验收的总时间”分开看。任务完成能力往往不均匀：OpenAI 在 2026 年 11 月报告了其内部研究工作中的任务级估计，例如监控训练运行、启动训练运行、编写推理服务代码的自主成功率分别是 79%、35% 和 25%。这些数字来自厂商内部任务与估计口径，不是跨公司的标准基准；不能据此推断你的客服、运维或知识助手会有相同表现。
+
+Agent 每小时完成更多任务后，瓶颈也可能移动到代码审查、构建队列、发布窗口或人工复核。Anthropic 在 Scion 案例中报告，其每天合并的代码变化从 2026 年 5 月约 2,500 个增至 9 月超过 30,000 个，并同时建设源代码管理、代码审查、代码搜索与相关基础设施。文章也明确称其工作负载非常特殊；小团队通常不需要自建版本控制系统。可迁移的不是 Scion 这套系统，而是先找到当前队列里真正排队最长、返工最多或风险最高的环节，再选择最小改动。
+
+一项 2026 年 12 月发布的 Anthropic Institute 工作论文，让“使用更多”与“交付更多”之间的差别更清楚。研究者把 Claude Code 访问权限随机分配给 400 位原本没有规律使用 coding agent 的社会科学研究者，并与 560 位对照组比较六个月。获得访问权限的组更常使用 coding agent，也估计多启动了 14% 的实证项目；但已提交或公开发布的论文数量只高约 4%，统计区间包含零；论文的自动评分质量（+0.02 个标准差）与工作量（+0.05 个标准差）也与对照组无法区分。早期采用者的产出更高，但他们不是随机分配，不能把差异直接归因于 Agent。
+
+研究者主要把新增使用放在数据清理、分析、稳健性检查等编码相关步骤；寻找可用数据、构思问题等其他瓶颈没有同幅改变。研究团队提出，若一项工作受多个串联环节约束，只加速其中一步，新增产能可能堆在后续队列里。这是对企业 Agent 的一个可检验假设，不是跨行业因果结论：企业场景的任务、权限、周期与这项社会科学研究不同，而且六个月也可能不足以观察某些长周期成果。
+
+| 衡量层 | 例子 | 可以支持的判断 | 不能单独证明 |
+| --- | --- | --- | --- |
+| 使用 | 激活率、周活跃、每个合格用户的调用频率 | 工具是否被尝试和持续使用 | 用户是否完成了工作 |
+| 流程吞吐 | 启动、完成、验收通过的任务数与周期 | 工作流中哪些环节加快或堵塞 | 结果质量或业务价值必然提高 |
+| 结果质量 | 盲审评分、错误率、返工率、用户验收 | 输出是否达到预先定义的标准 | 长期收入、留存或投资回报 |
+
+因此，自己的试点报告应同时写出“分母、观察窗口、结果定义和对照组”。只说“生成任务增加 30%”，读者还不知道新增的是尝试、完成还是验收通过；只看验收率，也可能漏掉队列等待和返工。下面的例子按任务切片分别统计验收率与等待时间，帮助定位流程瓶颈；它是虚构的离线练习，不是对照实验，也不能推断因果效果。
+
+下面是可以直接运行的 **Python 3.10+ 教学示例**。输入记录和数字都是虚构的；验收 `passed` 指固定测试是否满足预先写好的条件。把它保存为 `slice_report.py`，执行 `python3 slice_report.py`：
+
+```python
+from collections import defaultdict
+from statistics import median
+
+# 虚构练习数据：agent_ms 是 Agent 工作时间，review_wait_ms 是等待人工验收时间。
+runs = [
+    {"slice": "告警归因", "passed": True,  "agent_ms": 900,  "review_wait_ms": 5000},
+    {"slice": "告警归因", "passed": True,  "agent_ms": 1100, "review_wait_ms": 7000},
+    {"slice": "修复建议", "passed": True,  "agent_ms": 2400, "review_wait_ms": 18000},
+    {"slice": "修复建议", "passed": False, "agent_ms": 2100, "review_wait_ms": 22000},
+    {"slice": "发布验证", "passed": False, "agent_ms": 800,  "review_wait_ms": 45000},
+    {"slice": "发布验证", "passed": True,  "agent_ms": 950,  "review_wait_ms": 52000},
+]
+
+groups = defaultdict(list)
+for run in runs:
+    groups[run["slice"]].append(run)
+
+for name, group in groups.items():
+    success_rate = sum(row["passed"] for row in group) / len(group)
+    agent_time = median(row["agent_ms"] for row in group)
+    review_wait = median(row["review_wait_ms"] for row in group)
+    print(
+        f"{name}: 验收通过率={success_rate:.0%}, "
+        f"Agent中位耗时={agent_time:.0f}ms, "
+        f"验收等待中位数={review_wait:.0f}ms"
+    )
+```
+
+这份小报告没有计算任何业务收益，也不能用于决定是否无人值守发布。它只帮助你发现：某一步 Agent 运行很快，但是否大部分总时长都花在人工验收或等待？下一轮应为该环节补什么证据、权限或自动检查？在真实项目中，还要分模型与提示版本、用户权限、数据新旧和任务难度统计；对高风险动作单独设停止条件，不能用整体平均数抵消一类严重失败。
+
+评估时可以用一个简单的总时长分解：**端到端时间 = Agent 运行时间 + 工具与队列等待 + 人工审核与返工 + 发布或业务等待**。只有先从可追踪的数据里确认哪个项占主导，再投资缓存、并发、自动审核或新的基础设施；否则可能只是让 Agent 更快地产生待审工作。
+
+**资料与口径**
+
+- OpenAI，[Research acceleration: The jagged frontier](https://openai.com/index/research-acceleration-jagged-frontier/)，2026-11-18。基于 OpenAI 内部研究与工程工作测量，阅读成功率和费用时应连同其任务定义与方法一起看。
+- Anthropic，[Redesigning source control at Anthropic](https://www.anthropic.com/research/redesigning-source-control)，2026-10-13，2026-10-15 更新。Scion 是特定规模下的内部工程案例，不是普通团队应照搬的技术选型。
+- Lyttelton、Massenkoff 与 Wilmers，[Coding Agents in the Social Sciences](https://www.anthropic.com/research/working-papers/2026-03)，Anthropic Institute Working Paper 2026-03，2026-12-07 发布，2026-12-11 核验。随机试验的受试者是美国和加拿大高校中做定量研究、且工作涉及编码的社会科学研究者；项目数部分依赖自报，论文质量与工作量由 Opus 5.5 自动评分并用可观察指标验证。结论不能直接外推到企业 Agent 或其他行业。
 
 ## 最小落地顺序
 
@@ -286,8 +345,63 @@ print("外部工单数：", len(remote.by_key))
 
 输出中工单数为 `1`。把示例里的 `find` 和 `create` 替换为真实接口前，必须确认服务端幂等键的作用范围、保留时间、参数冲突行为和查询一致性。真实系统还需持久化操作状态，并处理查询也超时或暂时查不到的情况。
 
+## 案例：让生产系统帮助验证迁移
+
+> **资料核验：2026-12-11。** Anthropic 于 2026-11-25 发布的迁移复盘称，其 Messages API 从 Python 迁移到 Rust 后，每请求 CPU 用量约下降 70%，首 token 中位延迟约下降 20%。这些是 Anthropic 对其自身流量、服务和部署方式的报告，不能据此推断另一套服务换语言也会有相同收益。
+
+这个案例对 Agent 工程更有价值的部分，是它如何处理“什么算行为一致”。迁移早期，Rust 版本通过了约 98% 的集成测试，但只有约四分之一的被比较生产输入与 Python 版本一致。测试与旧实现耦合，移植时又发现 100 多处断言被削弱；而线上请求的组合远多于团队能够逐项列出的用例。后来团队把旧服务当作行为参照，按请求处理阶段比较输入和输出，并把不一致逐渐缩小到可复现的问题。
+
+这并不表示旧系统天然正确。旧服务可能含有 bug，产品需求也可能改变。**差异是需要调查的证据，不是自动判错的标准。**他们曾发现一个让结果“看起来一致”的临时修补会绕过正确的工具描述来源；自动检查通过了，工程师仍因为它无法满足正式运行要求而拒绝合入。这是为什么 Agent 可以提出修复，但部署决策仍要由人检查修复是否满足真实合同。
+
+### 把差异缩小到能排查的范围
+
+当输入或输出包含客户文本时，不要为了做差分就把原文复制到日志。可以先比较阶段、字段、长度和第一个差异位置。下面的脚本只接收字节串，输出定位元数据，不打印内容；示例数据是虚构的：
+
+```python
+def diff_fingerprint(stage: str, field: str, old: bytes, new: bytes):
+    if old == new:
+        return None
+    first = next(
+        (i for i, (a, b) in enumerate(zip(old, new)) if a != b),
+        min(len(old), len(new)),
+    )
+    return {
+        "stage": stage,
+        "field": field,
+        "old_bytes": len(old),
+        "new_bytes": len(new),
+        "first_diff_byte": first,
+    }
+
+old_prompt = b"role=user; tool=search; limit=5"
+new_prompt = b"role=user; tool=search; limit=50"
+print(diff_fingerprint("build_prompt", "tool.limit", old_prompt, new_prompt))
+```
+
+运行后会指出差异发生在 `build_prompt` 阶段的 `tool.limit` 字段，而不会输出请求正文。生产系统还要限制记录访问、保留时长及字段粒度；阶段名和长度等元数据仍可能泄露系统结构，不能因“不存原文”就认定日志天然匿名。
+
+### 三层验证环
+
+| 验证环 | 做什么 | 主要防什么 |
+| --- | --- | --- |
+| 快速内环 | Agent 在隔离环境中复现一个差异、提出修复，并添加能锁住问题的回归用例 | 只看一次“修好了”，下次改动又退回去 |
+| 生产外环 | 在经过授权的影子流量或等价测试环境中按功能分层比较新旧版本；不一致时退回内环 | 本地样本不覆盖真实请求组合、配置和部署差异 |
+| 经验环 | 把人工否决的捷径、确认过的合同和重复故障转成规则、测试或检查项 | 不同 Agent 或后续任务重复犯已发现的错误 |
+
+对于包含模型调用的 Agent，不能简单把同一用户请求向两套版本各发一次：这可能重复收费或触发两次工具写入，而且模型生成本来就可能非确定。可以考虑只调用一次模型，再把保存并授权复用的模型输出交给两个**无副作用**的后处理版本；或者在隔离环境重放固定回复。写接口必须拦截、模拟或使用明确的幂等与授权机制，绝不能把“影子运行”当成重复执行真实副作用的许可。
+
+### 在课程项目里练习
+
+仓库的 [`compare_retrieval.py`](https://github.com/xiaoqianbaobao/ai-guide/blob/main/examples/enterprise-agent-lab/compare_retrieval.py) 已用同一组虚构任务比较基线和候选检索，并保留了一个会暴露误召回的挑战问题。你可以在本地把差异从“总分少一题”进一步分类为：命中文档 ID、引用版本、拒答状态、租户判定。随后为每类差异记录代码版本和固定复现输入，并写一个只比较结构化结果的回归测试。
+
+这只是离线内环练习，不是生产影子流量系统；项目没有真实用户数据、双服务部署或外部工具双跑能力。迁移到自己的服务前，应先确认双运行不会产生计费、发送、建单等副作用，明确旧系统作为参照的边界，再决定哪些差异是 bug、哪些是有意变更。
+
+资料核验日期：2026-12-11。
+
 ## 系统课程与延伸阅读
 
 - [Anthropic：Harness design for long-running application development](https://www.anthropic.com/research/harness-design-long-running-apps)：观察原文如何拆分规划、生成、评价和跨会话交接；试着列出其中哪些做法依赖实验环境，哪些可以迁移到自己的任务。
+- [Anthropic：Migrating our Messages API to Rust](https://www.anthropic.com/research/migrating-api-to-rust)：阅读其差分验证、影子流量、隐私保护和人审边界。性能收益是该组织的案例结果，不是跨项目预测。
+- [Hacker News：迁移复盘讨论](https://news.ycombinator.com/item?id=50646357)：把评论当作提出问题的线索，例如 Agent 写代码后，人应检查代码、检查验证器，还是两者都检查；评论意见不是迁移效果证据。
 - [OpenAI：Build an Agent Improvement Loop with Traces, Evals, and Codex](https://developers.openai.com/cookbook/examples/agents_sdk/agent_improvement_loop)：学习如何将轨迹、反馈和评估连接起来。示例涉及具体 SDK 与依赖，运行前核对版本、费用及数据来源。
 - [Python 官方教程](https://docs.python.org/3/tutorial/)：如果上面的示例不熟悉，先练习类、异常和数据结构，再尝试把内存模拟服务替换成受控测试接口。

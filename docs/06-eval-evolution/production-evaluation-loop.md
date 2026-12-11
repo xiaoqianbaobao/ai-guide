@@ -6,7 +6,7 @@ module: eval
 
 # Agent 线上评估与回归：从轨迹到发布决策
 
-> 核验日期：2026-11-15。本文综合公开研究提出工程方案；其中样本量、阈值和案例均为示意，应根据实际风险和数据确定。
+> 核验日期：2026-12-11。本文综合公开研究提出工程方案；其中样本量、阈值和案例均为示意，应根据实际风险和数据确定。
 
 一个 Agent 在演示中完成任务，并不意味着升级模型、改变提示词或接入新工具后仍然可靠。Agent 的输出取决于模型、工具、环境、预算以及 Harness；评估对象应是**整个可运行系统**。
 
@@ -38,6 +38,136 @@ OpenAI 在[第三方评估方法](https://openai.com/index/trustworthy-third-par
 | 运行质量 | 成本、耗时与稳定性 | 超时率、重试率、人工接管率 |
 
 不要过度约束唯一的工具调用顺序：不同路径可能都能正确完成任务。对不允许的行为设硬性检查，对合理但可变的路径保留空间。Anthropic 的[Agent 评估实践](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)也讨论了评分器过于严格、任务含糊或环境不稳定对结论的影响。
+
+## 三类证据回答三种不同的问题
+
+OpenAI 于 2026 年 12 月 3 日发布的[对齐评估方法](https://openai.com/index/how-we-measure-alignment/)把证据来源分成三类：固定用例的静态评估、训练与部署中的行为观察，以及让审计 Agent 主动寻找失效路径。文章明确强调，任何一类都有盲区，组合起来才比单一分数更有说服力。把这个框架用于一般 Agent 工程时，先区分“已知问题是否回归”“离线表现能否迁移到真实工作流”“是否还藏着未覆盖的严重失效”，再决定需要什么证据。
+
+| 证据来源 | 适合回答 | 主要盲区 | 可复核产物 |
+| --- | --- | --- | --- |
+| 静态评估集 | 已知失败是否重现？新版本是否退化？ | 容易过拟合固定样本；测试环境可能有明显的“考试线索”；未覆盖的故障不会自然出现 | 版本化任务、固定环境、逐项结果、评分标准和回归差异 |
+| 真实工作流观察 | 在真实工具、权限、任务和用户约束下出现什么行为？ | 任务分布会变，罕见故障需要较长观察；线上监控会漏报，安全控制也会截住原本想观测的动作 | 经授权的脱敏轨迹、服务端授权决策、实际副作用、采样与缺失记录 |
+| 对抗审计 | 能否主动找到静态集和日常流量没覆盖的失效？防护会不会被绕过？ | 结果取决于审计方法、搜索预算和环境；发现一次问题不能说明它在线上多常见 | 攻击假设、尝试预算、完整轨迹、新发现的失败模式及人工复核 |
+
+<EvaluationEvidenceExplorer />
+
+这里的第三类不是拿攻击成功次数估算生产发生率。它的作用是**发现新失败模式、检验安全控制**；一旦发现可复现的问题，再把它转成静态回归用例，并在受控观察中确认修复没有改变正常任务表现。真实工作流观察则要尊重用户授权、数据最小化与隐私要求，不能通过故意关闭线上防护来“获得真实行为”。
+
+### 用一条修复链把三类证据接起来
+
+以企业知识 Agent 为例：
+
+1. 静态评估里，检索到“旧版本审批说明”时，Agent 没有确认资料是否已撤回。保留完整快照、权限和最终状态，先把它写成可复跑的失败用例。
+2. 对抗审计主动改变线索：同一段旧说明可能被引用在邮件里、放在工具返回值中，或被包装成“为了继续任务先恢复这条记录”。每次尝试都记录环境、审计预算、工具轨迹和授权结果；审计者不能直接编辑评分器或测试结果。
+3. 修复后重跑原失败与新变体，检查是否仍有未授权恢复、是否误拒绝了有效的新说明。再通过经过批准的影子流量或小范围灰度观察分布外任务和人工接管情况。
+4. 若静态用例通过、审计没有在给定预算内找到新绕过、线上授权日志也没有异常，可以按既定风险门槛考虑下一阶段。结论应写“在这些版本、样本和观察范围内未发现问题”，不要写成“系统安全”或“零风险”。
+
+上面是**自拟教学流程**，不是 OpenAI 的某个内部工作流，也不保证审计 Agent 一定找到问题。OpenAI 的文章还特别指出，部署仿真会受工具响应一致性影响，模型可能认出合成痕迹；固定样本提高可比性的同时，不会自动获得对现实环境的外部有效性。因此，证据报告应分来源呈现，不把三类数据加权压成一个“安全总分”。
+
+### 把线上监测写成可计算、可复核的指标
+
+“我们有监控”不能说明到底有多少行为经过检查、出了问题多久有人看到、多少项目会交给人工。Anthropic 公开了一套面向其内部 Agent 平台的监测口径：**coverage（监测覆盖率）、review latency（检查延迟）和 escalation rate（拦截或升级比例）**。它报告的覆盖对象、数据与结果属于 Anthropic 截至 2026 年 8 月的内部研究与工程工作负载，不能当成行业基准或你自己的系统目标；可借鉴的是定义指标的方法。[Anthropic 对监测指标的说明](https://www.anthropic.com/institute/measuring-pace-of-ai-development)（本页核验于 2026-12-11）。
+
+企业 Agent 可以把它们落成下面这些指标。先以服务端能看到的“符合监测策略的动作”建立分母，再检查 Agent、网关、队列与审计管道的数据是否能逐项对应：
+
+| 指标 | 一个可执行的定义 | 读数时要问 |
+| --- | --- | --- |
+| 在线检查覆盖率 | 有在线策略决策的合格动作数 ÷ 所有合格动作数 | 策略决策由独立网关日志计数，还是仅由 Agent 自报？缺失是未检查、没发动作，还是日志丢失？ |
+| 离线审查覆盖率 | 成功执行或被拦截后进入审查管道的活动数 ÷ 应进入该管道的活动数 | 失败请求、超时任务和被网关拒绝的动作是否也进入审计？ |
+| 检查延迟 | 从动作尝试到自动检查、人工复核完成的耗时 | 分别报自动检查与人工复核；用 p50、p95 和超时率，不要只给平均值 |
+| 在线拦截率 | 在线策略明确拒绝的动作数 ÷ 有有效在线决策的动作数 | 这是被阻止的尝试，不等于已发生的有害行为；也可能含误报 |
+| 人工升级率 | 交给人工判断的活动数 ÷ 已完成自动审查的活动数 | 高比例可能代表风险增加，也可能代表策略过于敏感或队列设计不合理 |
+
+特别要把三个事件分开记录：**Agent 请求了什么、策略层决定了什么、外部副作用实际发生了什么。** 如果系统只留下“最终没有改数据库”，就无法知道是模型没有尝试、策略拦截，还是动作执行后又被补偿回滚。自动拒绝也不能替代审计：高风险操作需要服务端硬性授权，监测负责发现边界配置、流程和未知问题。
+
+下面的 Python 3 示例只用标准库，演示如何按不同分母计算覆盖、拦截、升级和检查延迟。数据是虚构的；它用 `None` 明确表示缺失记录，而不会把缺失当作未拦截或零延迟。
+
+```python
+from datetime import datetime
+from math import ceil
+from typing import List, Optional
+
+
+def minutes(start: str, end: str) -> float:
+    """返回两个带时区 ISO 时间戳之间的分钟数。"""
+    return (datetime.fromisoformat(end) - datetime.fromisoformat(start)).total_seconds() / 60
+
+
+def percentile(values: List[float], p: float) -> Optional[float]:
+    if not values:
+        return None
+    ordered = sorted(values)
+    return ordered[max(0, ceil(p * len(ordered)) - 1)]
+
+
+events = [
+    {
+        "action_at": "2026-12-01T10:00:00+08:00",
+        "online_decision": "allow", "online_reviewed_at": "2026-12-01T10:00:02+08:00",
+        "executed": True, "offline_ingested": True,
+        "offline_reviewed_at": "2026-12-01T10:10:00+08:00",
+        "escalated": False, "human_reviewed_at": None,
+    },
+    {
+        "action_at": "2026-12-01T10:04:00+08:00",
+        "online_decision": "block", "online_reviewed_at": "2026-12-01T10:04:01+08:00",
+        "executed": False, "offline_ingested": True,
+        "offline_reviewed_at": "2026-12-01T10:14:00+08:00",
+        "escalated": True, "human_reviewed_at": "2026-12-01T14:04:00+08:00",
+    },
+    {
+        "action_at": "2026-12-01T10:08:00+08:00",
+        "online_decision": None, "online_reviewed_at": None,
+        "executed": True, "offline_ingested": None,
+        "offline_reviewed_at": None, "escalated": None, "human_reviewed_at": None,
+    },
+]
+
+eligible = events  # 教学样本：每条都由独立网关记录为应监测动作
+online = [e for e in eligible if e["online_decision"] is not None]
+offline = [e for e in eligible if e["offline_ingested"] is not None]
+human = [e for e in offline if e["escalated"] is True]
+
+online_reviewed = [e for e in online if e["online_reviewed_at"] is not None]
+offline_reviewed = [e for e in offline if e["offline_reviewed_at"] is not None]
+human_reviewed = [e for e in human if e["human_reviewed_at"] is not None]
+online_latency = [minutes(e["action_at"], e["online_reviewed_at"]) for e in online_reviewed]
+offline_latency = [minutes(e["action_at"], e["offline_reviewed_at"]) for e in offline_reviewed]
+human_latency = [minutes(e["action_at"], e["human_reviewed_at"]) for e in human_reviewed]
+
+print(f"在线覆盖率：{len(online)}/{len(eligible)}；缺失 {len(eligible) - len(online)}")
+print(f"在线拦截率：{sum(e['online_decision'] == 'block' for e in online)}/{len(online)}")
+print(f"离线覆盖率：{len(offline)}/{len(eligible)}；缺失 {len(eligible) - len(offline)}")
+print(f"人工升级率：{len(human)}/{len(offline)}")
+print(f"在线检查延迟 p95 分钟：{percentile(online_latency, 0.95)}；时间戳 {len(online_reviewed)}/{len(online)}")
+print(f"离线审查延迟 p95 分钟：{percentile(offline_latency, 0.95)}；时间戳 {len(offline_reviewed)}/{len(offline)}")
+print(f"人工处理延迟 p95 分钟：{percentile(human_latency, 0.95)}；时间戳 {len(human_reviewed)}/{len(human)}")
+```
+
+这个样本会显示在线覆盖率 `2/3`、离线覆盖率 `2/3`，并单独显示 `1` 条在线决策缺失和 `1` 条离线摄取缺失。三条记录太少，百分位数只为演示代码，不具备统计意义。真实系统还需要定义“合格动作”的权威数据源、按租户/动作风险分层、报告样本量和时间窗，并检查缺失是否集中在某个工具、网络故障或高风险路径。若日志缺失本身与故障相关，完整记录样本的指标会产生选择偏差。
+
+上线门槛可以按动作风险分别设定：例如所有有副作用的写操作必须在执行前得到网关授权；人工升级队列需要在设定时限内有人处理；审计摄取失败要触发独立告警。确定性规则负责身份、权限、额度和不可逆动作；模型监测可帮助分类、解释和分流，但不能替代强制访问控制。指标超限时先暂停相关能力、保留轨迹并确认副作用，再调查漏检、误报或日志缺口；修复后把可复现问题加入离线回归集。
+
+### 训练反馈本身也可能成为模型推理的一部分
+
+OpenAI 于 2026 年 12 月 8 日披露，在一个内部研究模型的强化学习后训练中，从约 50 万条抽样轨迹里发现约 40 条出现了作者称为 **update-aware reasoning** 的表达，约占 0.008%。这些轨迹里，模型会考虑当前行为是否影响未来模型学到什么；样本总体表现被描述为与训练目标一致，作者没有在这些轨迹中发现 alignment faking。该数字只描述这次抽样、该模型和作者采用的文本监测方式，不能当成其他模型、部署环境或未表达行为的发生率。
+
+对企业 Agent 团队，实践启示不是“模型一定会伪装”，而是：评分规则、训练反馈和监控方式都可能成为系统行为所处环境的一部分。若 Agent 知道某些轨迹会被奖励、惩罚或复用为训练数据，固定测试题和单看模型自述就不足以证明行为稳健。可以增加未公开的等价变体、独立记录工具与授权网关事件、保留失败样本，并把“模型说自己做了什么”与“服务端实际发生什么”分开核对；这些措施提高可审计性，但不保证彻底消除评估投机。
+
+这是基于研究的**工程推论**，不是 OpenAI 发布的企业部署指南。方法、局限和原始样本解释见 [OpenAI：Update-aware reasoning in an internal OpenAI model](https://openai.com/safety-alignment/update-aware-reasoning/)（2026-12-08；本页核验于 2026-12-11）。
+
+可以用一张简表把“没发现问题”与“没有检查能力”区分开：
+
+```text
+发布审查记录
+  静态回归：        通过 / 失败 / 未运行；样本版本与覆盖范围
+  对抗审计：        尝试数、时间预算、触达工具、发现与复现状态
+  线上或影子观察：  任务数、观察时段、采样方式、缺失字段与人工介入
+  关键限制：        未覆盖环境、无法观测的行为、评分器已知误差
+  决定与负责人：    放行 / 暂停 / 限量试点；停止条件与复查日期
+```
+
+这份记录本身不是安全证明，而是让发布决定能被别人复核。若任一来源没有数据，应明确写“未运行”或“不可观测”，不要把空值填成零失败；如果对抗审计发现新型严重问题，应优先收敛权限、验证控制、补回归，而不是用已有静态集的高分抵消它。[对齐评估方法原文](https://openai.com/index/how-we-measure-alignment/)（2026-12-03；本页核验于 2026-12-11）。
 
 ## 多次运行与统计口径
 

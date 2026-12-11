@@ -48,18 +48,21 @@ function redraw() {
   disposeGroup()
   group = new THREE.Group(); scene.add(group)
   const query = new THREE.Vector3(0, 1.65, 0)
-  const q = new THREE.Mesh(new THREE.SphereGeometry(.24, 24, 16), new THREE.MeshStandardMaterial({ color: '#f5c568', roughness: .35 }))
+  const q = new THREE.Mesh(new THREE.SphereGeometry(.24, 24, 16), new THREE.MeshStandardMaterial({ color: '#ed9d71', roughness: .35, emissive: '#5b302e' }))
   q.position.copy(query); group.add(q)
-  const qLabel = label(`Q${'ABC'[props.current]}`, '#ffe6aa'); qLabel.position.set(0, 2.15, 0); group.add(qLabel)
+  const qLabel = label(`Q · ${'ABC'[props.current]}`, '#ffd0ad'); qLabel.position.set(0, 2.15, 0); group.add(qLabel)
   props.weights.forEach((weight, i) => {
-    const point = new THREE.Vector3((i - 1) * 1.45, -.55, 0)
-    const color = props.blocked[i] ? '#fa927c' : '#63daba'
-    const node = new THREE.Mesh(new THREE.SphereGeometry(.22, 24, 16), new THREE.MeshStandardMaterial({ color, roughness: .35 }))
+    // Tokens sit on a shallow three-dimensional path, so rotating the scene reveals
+    // their order and depth instead of merely tilting a flat diagram.
+    const point = new THREE.Vector3((i - 1) * 1.3, -.55, (i - 1) * .55)
+    const color = props.blocked[i] ? '#d98274' : '#e7d8c9'
+    const node = new THREE.Mesh(new THREE.SphereGeometry(.22, 24, 16), new THREE.MeshStandardMaterial({ color, roughness: .35, emissive: props.blocked[i] ? '#512b32' : '#2b2937' }))
     node.position.copy(point); group.add(node)
-    const nodeLabel = label('ABC'[i], props.blocked[i] ? '#ffb6a7' : '#b2f6e2'); nodeLabel.position.set(point.x, -.95, 0); group.add(nodeLabel)
+    const labelText = `${'ABC'[i]} · ${(weight * 100).toFixed(0)}%`
+    const nodeLabel = label(labelText, props.blocked[i] ? '#ffb6a7' : '#f5e9dc'); nodeLabel.position.set(point.x, -.95, point.z); group.add(nodeLabel)
     if (!props.blocked[i]) {
       const diff = point.clone().sub(query)
-      const line = new THREE.Mesh(new THREE.CylinderGeometry(.025 + weight * .11, .025 + weight * .11, diff.length(), 12), new THREE.MeshStandardMaterial({ color: '#63daba', transparent: true, opacity: .8 }))
+      const line = new THREE.Mesh(new THREE.CylinderGeometry(.025 + weight * .14, .025 + weight * .14, diff.length(), 12), new THREE.MeshStandardMaterial({ color: '#ed9d71', transparent: true, opacity: .38 + weight * .58, emissive: '#542c32' }))
       line.position.copy(query.clone().add(point).multiplyScalar(.5)); line.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), diff.normalize()); group.add(line)
     }
   })
@@ -76,11 +79,11 @@ onMounted(async () => {
     if (disposed || !host.value) return
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
     renderer.domElement.addEventListener('webglcontextlost', contextLost)
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setClearColor('#142823')
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setClearColor('#252438')
     host.value.appendChild(renderer.domElement)
     scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(40, 1, .1, 100)
-    scene.add(new THREE.HemisphereLight('#ffffff', '#365b4a', 2.2))
-    const grid = new THREE.GridHelper(6, 12, '#447563', '#284b3f'); grid.position.y = -1.3; scene.add(grid)
+    scene.add(new THREE.HemisphereLight('#fff3e8', '#514355', 2.2))
+    const grid = new THREE.GridHelper(7, 14, '#756275', '#403b4d'); grid.position.y = -1.3; scene.add(grid)
     observer = new ResizeObserver(render); observer.observe(host.value); redraw()
   } catch { failed.value = true }
 })
@@ -89,15 +92,20 @@ onBeforeUnmount(() => { disposed = true; observer?.disconnect(); disposeGroup();
 
 <template>
   <div class="scene-shell">
-    <div class="scene-caption"><strong>三维注意力关系</strong><span>拖动场景或使用滑块旋转</span></div>
+    <div class="scene-caption"><div><strong>在空间里看一次注意力</strong><small>查询 Q → 候选位置 → 加权输出</small></div><span>拖动旋转；拖动下方滑块也可改变视角</span></div>
     <div v-if="!failed" ref="host" class="scene" aria-hidden="true" @pointerdown="dragStart" @pointermove="dragMove" @pointerup="dragEnd" @pointercancel="dragEnd"></div>
     <p v-else class="fallback">当前设备无法显示 3D 场景，可继续使用下方的权重列表与计算表格。</p>
     <label v-if="!failed" class="angle" for="attention-angle">观察角度 <input id="attention-angle" v-model.number="angle" type="range" min="-70" max="70" step="1"> {{ Math.round(angle) }}°</label>
-    <p class="explain">金色是当前查询 Q；绿色是可读取的位置，连线越粗表示权重越大；红色是被遮罩的位置。</p>
+    <ol class="scene-reading-guide" aria-label="如何阅读三维注意力图">
+      <li><b>01</b><span><i class="swatch query"></i><strong>上方 Q</strong><small>当前发起查询的位置</small></span></li>
+      <li><b>02</b><span><i class="swatch visible"></i><strong>下方 A / B / C</strong><small>候选位置与对应权重</small></span></li>
+      <li><b>03</b><span><i class="swatch blocked"></i><strong>线宽与颜色</strong><small>越粗权重越大；红色表示被遮罩</small></span></li>
+    </ol>
+    <p class="explain">本图把 token 位置排在有深度的路径上，方便从不同角度观察查询与候选之间的连接。空间坐标只是关系示意，不是模型向量的真实坐标；旋转视角只改变观察方向，不会改变 Q、K、V 或计算结果。</p>
     <div class="weights" aria-live="polite"><span v-for="(weight, i) in weights" :key="i">{{ 'ABC'[i] }}：{{ blocked[i] ? '已遮罩' : `${(weight * 100).toFixed(1)}%` }}</span></div>
   </div>
 </template>
 
 <style scoped>
-.scene-shell{margin:1rem 0;padding:1rem;border:1px solid var(--next-border);border-radius:10px;background:var(--next-panel)}.scene-caption{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap}.scene-caption span,.explain{color:var(--next-muted);font-size:.875rem}.scene{height:300px;margin:.8rem 0;border-radius:8px;overflow:hidden;touch-action:pan-y;cursor:grab;background:#142823}.scene:active{cursor:grabbing}.scene :deep(canvas){display:block;width:100%;height:300px}.angle{display:flex;align-items:center;gap:.75rem;font-size:.875rem}.angle input{flex:1;min-width:0;accent-color:var(--next-accent)}.weights{display:flex;gap:.5rem;flex-wrap:wrap}.weights span{padding:.35rem .55rem;border-radius:5px;background:var(--next-bg);font-size:.875rem}.fallback{padding:1rem;background:var(--next-bg);border-radius:6px}@media(max-width:500px){.scene-shell{padding:.6rem}}
+.scene-shell{margin:1rem 0;padding:1rem;border:1px solid var(--next-border);border-radius:10px;background:var(--next-panel);box-shadow:0 12px 30px #2924380a}.scene-caption{display:flex;justify-content:space-between;align-items:flex-end;gap:.75rem;flex-wrap:wrap}.scene-caption>div{display:grid;gap:.2rem}.scene-caption strong{font-size:.98rem}.scene-caption small,.scene-caption>span,.explain{color:var(--next-muted);font-size:.8rem;line-height:1.55}.scene{height:300px;margin:.8rem 0;border:1px solid #494253;border-radius:7px;overflow:hidden;touch-action:pan-y;cursor:grab;background:#252438}.scene:active{cursor:grabbing}.scene :deep(canvas){display:block;width:100%;height:300px}.angle{display:flex;align-items:center;gap:.75rem;font-size:.83rem}.angle input{flex:1;min-width:0;accent-color:var(--next-accent)}.scene-reading-guide{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin:.8rem 0;padding:0;list-style:none}.scene-reading-guide li{display:flex;align-items:flex-start;gap:.55rem;min-width:0;padding:.65rem .7rem;border:1px solid var(--next-border);background:var(--next-bg)}.scene-reading-guide li>b{color:var(--next-accent);font:700 .68rem/1.5 ui-monospace,monospace}.scene-reading-guide li>span{display:grid;grid-template-columns:9px minmax(0,1fr);column-gap:.45rem;row-gap:.12rem;min-width:0}.scene-reading-guide strong{font-size:.76rem;line-height:1.4}.scene-reading-guide small{grid-column:2;color:var(--next-muted);font-size:.68rem;line-height:1.5}.swatch{width:8px;height:8px;margin-top:.24rem;border-radius:50%;background:#ed9d71}.swatch.visible{background:#d7c7b7}.swatch.blocked{background:#d98274}.weights{display:flex;gap:.5rem;flex-wrap:wrap}.weights span{padding:.35rem .55rem;border-radius:5px;background:var(--next-bg);font-size:.875rem}.fallback{padding:1rem;background:var(--next-bg);border-radius:6px}@media(max-width:650px){.scene-reading-guide{grid-template-columns:1fr}.scene-reading-guide li{padding:.55rem .65rem}.scene-reading-guide small{font-size:.72rem}}@media(max-width:500px){.scene-shell{padding:.6rem}.scene{height:270px}.scene :deep(canvas){height:270px}}
 </style>

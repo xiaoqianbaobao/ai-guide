@@ -57,6 +57,39 @@ flowchart LR
 
 Hacker News 对 OpenAI 前一版内部研究加速报告的讨论里，有工程师提到：Agent 产出的代码和轨迹如果超过团队审阅能力，就会形成新的瓶颈。评论不是经过验证的测量结果，却提出了一个很实用的核对问题：**产出增加以后，谁来检查它，检查又花多久？** 本文把这当作待验证的假设，不当作事实结论。[查看讨论线索](https://news.ycombinator.com/item?id=49587217)，再以[OpenAI 的原始报告](https://openai.com/index/research-acceleration-jagged-frontier/)和自己的任务记录为准。
 
+### Anthropic 的六个月研究：编码更快，为什么没有完成更多论文？
+
+Anthropic Institute 2026 年 12 月的工作论文把焦点从“个别任务能不能做”转向“整段知识工作有没有完成”。研究招募了 1,208 名北美高校的定量社会科学研究者；在尚未使用 coding agents 的研究者中，随机安排一组获得两个月 Claude Max 账号和 Claude Code 教程，六个月后追踪使用和研究产出。研究称，接受这项安排的研究者更常使用 coding agents，也启动了更多实证项目；但六个月内没有提交或公开更多完成的论文，论文的 LLM 评分质量与投入程度也没有显著区别于对照组。已有经验的早期采用者报告了更好的产出，但他们不是随机分配的，不能把这组差异当成 Agent 的因果效果。[阅读 Anthropic 原始工作论文](https://www.anthropic.com/research/working-papers/2026-03/coding-agents-in-the-social-sciences.pdf)。
+
+论文提出的解释之一是互补任务构成瓶颈：Agent 主要增加编码与数据处理环节的使用，数据获取、研究设计、写作和修订等其他工作仍要完成；如果这些步骤没有一起变快，新增项目会排队，未必转成更多完成品。这是研究者对样本结果的解释，不代表每个团队都会出现同样模式。研究对象限于北美高校定量社会科学，观察期为六个月；论文质量和投入程度主要由 Opus 5.5 评分并用可观测相关指标校验，作者也披露与 Anthropic 的雇佣关系。它不是企业 Agent 产品的销售或 ROI 研究，也不能外推到所有行业和模型。
+
+把它带回企业试点，应该同时画出**用户任务的前后步骤**，并区分可被 Agent 改变的时间、等待外部授权的时间、人工检查时间和返工。下面是一个只用于算术说明的串行示例：编码占 4 小时，Agent 将该步骤缩短一半；其余步骤保持不变。单看编码步骤似乎快了 50%，整段历时则只缩短约 7.4%。它不模拟排队、并行、出错或多项目吞吐，也不是研究结果。
+
+```python
+steps = {
+    "问题界定": 2.0,
+    "编码与分析": 4.0,
+    "数据授权等待": 16.0,
+    "复核与写作": 5.0,
+}
+
+baseline = sum(steps.values())
+with_agent = sum(
+    hours / 2 if name == "编码与分析" else hours
+    for name, hours in steps.items()
+)
+
+print(f"基线历时：{baseline:.0f} 小时")
+print(f"Agent 后历时：{with_agent:.0f} 小时")
+print(f"整段历时变化：{(1 - with_agent / baseline) * 100:.1f}%")
+```
+
+预期输出是 `27 小时 → 25 小时`，整段历时缩短 `7.4%`。真实流程中，等待可能与其他任务重叠，复核还可能发现错误；所以试点应使用实际事件时间戳与同口径基线，而不是直接套用这个比例。客户访谈时可以追问：**Agent 加速的步骤结束后，下一步由谁接手？它能否接得上？如果没有加速，真正卡住交付的环节是什么？**
+
+<WorkflowBottleneckLab />
+
+试着把授权等待从 16 小时调到 32 小时，再把编码提速从 2× 提到 4×。你会看到局部节省增加了，但总历时改善幅度可能仍然很小。这个模型的用途是找出值得去现场验证的问题：**目前最慢的步骤是不是 Agent 能影响的那一步？** 如果不是，优先解决交接、授权或等待也许更有效。滑块结果仍是串行假设下的算术演示，不可代替试点测量。
+
 ## 三、挑试点：看可观测性、风险和重复频率
 
 不要把维度简单加成一个看似科学的分数。先用下表暴露假设，再由业务负责人确定风险门槛：
@@ -250,12 +283,13 @@ if __name__ == "__main__":
 ## 延伸阅读
 
 - OpenAI，[Research acceleration: The jagged frontier](https://openai.com/index/research-acceleration-jagged-frontier/)（2026-11-18）。内部任务级测量；指标、样本和自报价值都有组织与方法边界，不能直接外推为市场 ROI。
+- Anthropic Institute，[Coding agents in the social sciences](https://www.anthropic.com/research/working-papers/2026-03/coding-agents-in-the-social-sciences.pdf)（2026-12）。工作论文；随机分组研究中，提供 coding agent 使用条件增加了工具使用和项目启动，但六个月时没有观测到完成论文数与质量的相应提升；样本和行业范围有限，作者披露与 Anthropic 的关系。
 - OpenAI，[A practical guide to building agents](https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/)（2026-01-15）。从业务场景、编排到安全和可靠性的官方实践指南。
 - Anthropic，[Effective harnesses for long-running agents](https://www.anthropic.com/research/effective-harnesses-for-long-running-agents)（2025-11-26）。关注跨上下文的初始化、增量进展和交接。
 - Hacker News，[Research acceleration: The view inside OpenAI 讨论](https://news.ycombinator.com/item?id=49587217)。社区意见只用于发现需要核验的问题，不作为效果数据。
 
-**核验记录：** 本文按 OpenAI 报告公开页面于 2026-12-10 核对；报告覆盖的最新任务窗口到 2026-10-18。示例数字为教学演算，不是外部实测，也不代表任何客户结果。
+**核验记录：** OpenAI 报告按公开页面于 2026-12-10 核对，报告覆盖的最新任务窗口到 2026-10-18；Anthropic 工作论文于 2026-12-11 核对。本文串行步骤时长是教学演算，不是外部实测，也不代表任何客户结果。
 
 ## 下一步
 
-先回到[客户访谈实战](./customer-discovery)，确认这段任务确实存在、发生频率高并有明确负责人；再按[从试点到第一个客户](./pilot-to-first-customer)约定对照、验收与退出条件。
+先回到[客户访谈实战](./customer-discovery)，确认这段任务确实存在、发生频率高并有明确负责人；再按[产品试点设计与评估](./pilot-to-first-customer)约定对照、验收与退出条件。

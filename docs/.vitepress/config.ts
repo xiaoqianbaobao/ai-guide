@@ -55,11 +55,21 @@ export default defineConfig({
       }
       md.renderer.rules.table_close = (tokens, index, options, env, renderer) =>
         `${tableClose ? tableClose(tokens, index, options, env, renderer) : renderer.renderToken(tokens, index, options)}</div>`
+      const image = md.renderer.rules.image
+      md.renderer.rules.image = (tokens, index, options, env, renderer) => {
+        const token = tokens[index]
+        const renderEnv = env && typeof env === 'object' ? env as Record<string, unknown> : undefined
+        const imageIndex = Number(renderEnv?.__articleImageCount ?? 0)
+        if (renderEnv) renderEnv.__articleImageCount = imageIndex + 1
+        if (!token.attrGet('loading')) token.attrSet('loading', imageIndex === 0 ? 'eager' : 'lazy')
+        if (!token.attrGet('decoding')) token.attrSet('decoding', 'async')
+        return image ? image(tokens, index, options, env, renderer) : renderer.renderToken(tokens, index, options)
+      }
       const fence = md.renderer.rules.fence!
       md.renderer.rules.fence = (tokens, index, options, env, renderer) => {
         const token = tokens[index]
         if (token.info.trim() !== 'mermaid') return fence(tokens, index, options, env, renderer)
-        return `<Suspense><template #default><Mermaid id="mermaid-${index}" class="mermaid" graph="${encodeURIComponent(token.content)}"></Mermaid></template><template #fallback>正在加载图表…</template></Suspense>`
+        return `<DeferredMermaid id="mermaid-${index}" graph="${encodeURIComponent(token.content)}"></DeferredMermaid>`
       }
     }
   },
@@ -68,6 +78,13 @@ export default defineConfig({
   },
   vite: {
     resolve: { alias: { '@': './docs/.vitepress' } },
+    // The Mermaid renderer imports several CommonJS packages in the browser.
+    // Pre-bundle them just as vitepress-plugin-mermaid's withMermaid helper does;
+    // otherwise dayjs can be served as a raw CJS file and the async chart stays
+    // on the Suspense fallback forever.
+    optimizeDeps: {
+      include: ['@braintree/sanitize-url', 'dayjs', 'debug', 'cytoscape-cose-bilkent', 'cytoscape']
+    },
     plugins: [{
       name: 'lazy-mermaid-config',
       resolveId(id) { if (id === 'virtual:mermaid-config') return '\0virtual:mermaid-config' },
@@ -78,46 +95,70 @@ export default defineConfig({
     logo: '/logo.svg',
     siteTitle: '造与见',
     nav: [
-      { text: '学习指南', link: '/guide/' },
-      { text: '互动实验', link: '/guide/labs' },
-      { text: '序章', link: '/00-preface/' },
-      { text: '产品与 FDE', link: '/10-product-fde/' },
+      { text: '学习路径', link: '/guide/' },
       {
-        text: '模型基础',
+        text: 'Builder',
         items: [
-          { text: '数学与编程基础', link: '/models/' },
-          { text: '语言模型基础', link: '/01-llm-foundations/' }
+          {
+            text: '产品与用户',
+            items: [
+              { text: 'Builder 全链路', link: '/builder/' },
+              { text: '产品与 FDE', link: '/10-product-fde/' },
+              { text: '用户研究与需求发现', link: '/10-product-fde/customer-discovery' },
+              { text: '结果优先于功能清单', link: '/10-product-fde/outcome-over-output/' }
+            ]
+          },
+          {
+            text: '数学、模型与 Agent',
+            items: [
+              { text: '数学与模型基础', link: '/models/' },
+              { text: '语言模型基础', link: '/01-llm-foundations/' },
+              { text: 'Agent 核心机制', link: '/02-agent-core/' },
+              { text: 'Memory 体系', link: '/03-memory/' },
+              { text: '多 Agent 系统', link: '/04-multi-agent/' }
+            ]
+          },
+          {
+            text: '工程、测试与运行',
+            items: [
+              { text: '工具与框架', link: '/05-tools-frameworks/' },
+              { text: '可互操作的上下文', link: '/05-tools-frameworks/interoperable-context' },
+              { text: '评估与进化', link: '/06-eval-evolution/' },
+              { text: '数据治理', link: '/09-data-governance/' }
+            ]
+          },
+          {
+            text: '经济、组织与策略',
+            items: [
+              { text: '专题概览', link: '/11-economics/' },
+              { text: '递归自我改进与 AI 进步速度', link: '/11-economics/recursive-self-improvement-and-ai-progress' }
+            ]
+          },
+          {
+            text: '企业项目实战',
+            items: [
+              { text: 'Agent 案例与项目', link: '/agent/' },
+              { text: '企业 Agent 项目课', link: '/guide/enterprise-agent-course' },
+              { text: '互动实验室', link: '/guide/labs' }
+            ]
+          }
         ]
       },
       {
-        text: 'Agent 系统',
+        text: 'Seller',
         items: [
-          { text: 'Agent 核心机制', link: '/02-agent-core/' },
-          { text: 'Memory 体系', link: '/03-memory/' },
-          { text: '多 Agent 系统', link: '/04-multi-agent/' }
+          {
+            text: '销售与成交',
+            items: [
+              { text: 'Seller 路线', link: '/seller/' },
+              { text: '内容获客与客户开发', link: '/10-product-fde/content-to-first-customer' },
+              { text: '报价、异议处理与谈判', link: '/10-product-fde/pricing-first-offer' },
+              { text: '融资叙事与市场估算', link: '/seller/evidence-led-fundraising' }
+            ]
+          }
         ]
       },
-      {
-        text: '工程实践',
-        items: [
-          { text: '工具与框架', link: '/05-tools-frameworks/' },
-          { text: '评估与进化', link: '/06-eval-evolution/' }
-        ]
-      },
-      {
-        text: '进阶主题',
-        items: [
-          { text: '本体论与知识表示', link: '/07-ontology/' },
-          { text: '自进化 Skills', link: '/08-self-evolving-skills/' },
-          { text: '数据治理', link: '/09-data-governance/' }
-        ]
-      },
-      {
-        text: '实战案例',
-        items: [
-          { text: 'Agent 实战', link: '/agent/' }
-        ]
-      }
+      { text: '互动实验室', link: '/guide/labs' }
     ],
     sidebar: buildSidebar(),
     socialLinks: [
@@ -167,6 +208,7 @@ export default defineConfig({
 function buildSidebar() {
   return {
     '/guide/': sidebarGuide(),
+    '/builder/': sidebarBuilder(),
     '/models/python-basics/': sidebarPythonBasics(),
     '/models/': sidebarModels(),
     '/00-preface/': sidebarPreface(),
@@ -179,18 +221,32 @@ function buildSidebar() {
     '/07-ontology/': sidebarOntology(),
     '/08-self-evolving-skills/': sidebarSelfEvolving(),
     '/09-data-governance/': sidebarDataGovernance(),
-    '/10-product-fde/': [{ text: '产品与 FDE', collapsed: false, items: [
-      { text: '模块概述', link: '/10-product-fde/' },
-      { text: '客户访谈实战', link: '/10-product-fde/customer-discovery' },
-      { text: '第一个 Agent 工作流怎么选', link: '/10-product-fde/agent-task-selection' },
-      { text: '从试点到第一个客户', link: '/10-product-fde/pilot-to-first-customer' },
-      { text: '第一次报价', link: '/10-product-fde/pricing-first-offer' },
-      { text: '从内容到第一个客户', link: '/10-product-fde/content-to-first-customer' },
-      { text: '从功能交付到客户成效', link: '/10-product-fde/outcome-over-output/' },
-      { text: '人为什么会相信 Agent', link: '/10-product-fde/human-ai-reliance' }
-    ] }],
+    '/11-economics/': sidebarEconomics(),
+    '/10-product-fde/': [
+      { text: 'Builder：产品与 FDE', collapsed: false, items: [
+        { text: '模块概述', link: '/10-product-fde/' },
+        { text: '客户访谈实战', link: '/10-product-fde/customer-discovery' },
+        { text: '第一个 Agent 工作流怎么选', link: '/10-product-fde/agent-task-selection' },
+        { text: '从功能交付到客户成效', link: '/10-product-fde/outcome-over-output/' },
+        { text: '设计并评估产品试点', link: '/10-product-fde/pilot-to-first-customer' },
+        { text: '人为什么会相信 Agent', link: '/10-product-fde/human-ai-reliance' },
+        { text: 'Coding Agent 与知识工作', link: '/10-product-fde/coding-agents-and-knowledge-work' },
+        { text: '把知识做成产品', link: '/10-product-fde/learning-product' }
+      ] }
+    ],
+    '/10-product-fde/content-to-first-customer': sidebarSeller(),
+    '/10-product-fde/pricing-first-offer': sidebarSeller(),
+    '/seller/': sidebarSeller(),
     '/agent/': sidebarAgent()
   }
+}
+
+function sidebarBuilder() {
+  return [
+    { text: 'Builder 路线', collapsed: false, items: [
+      { text: 'Builder 全链路', link: '/builder/' }
+    ] }
+  ]
 }
 
 function sidebarGuide() {
@@ -209,6 +265,17 @@ function sidebarGuide() {
         { text: '学习资源', link: '/guide/learning-resources/' }
       ]
     }
+  ]
+}
+
+function sidebarSeller() {
+  return [
+    { text: 'Seller：销售与成交', collapsed: false, items: [
+      { text: '销售路线概览', link: '/seller/' },
+      { text: '内容获客与客户开发', link: '/10-product-fde/content-to-first-customer' },
+      { text: '报价、异议处理与谈判', link: '/10-product-fde/pricing-first-offer' },
+      { text: '融资叙事与市场估算', link: '/seller/evidence-led-fundraising' }
+    ] }
   ]
 }
 
@@ -322,6 +389,7 @@ function sidebarTools() {
         { text: 'Spring AI 框架原理', link: '/05-tools-frameworks/spring-ai-framework/' },
         { text: 'Spring AI ChatClient Advisor 与 Structured Output 实战', link: '/05-tools-frameworks/spring-ai-chatclient-advisors-practice/' },
         { text: 'Agent Skills', link: '/05-tools-frameworks/agent-skills/' },
+        { text: '可互操作的上下文', link: '/05-tools-frameworks/interoperable-context' },
         { text: 'Harness 设计', link: '/05-tools-frameworks/harness-design/' },
         { text: 'Agent 工程闭环', link: '/05-tools-frameworks/agent-engineering-loop/' },
         { text: '从告警到恢复：长任务工作流', link: '/05-tools-frameworks/performance-factory-stateful-workflows/' }
@@ -391,6 +459,13 @@ function sidebarDataGovernance() {
       ]
     }
   ]
+}
+
+function sidebarEconomics() {
+  return [{ text: '经济、组织与策略', collapsed: false, items: [
+    { text: '模块概述', link: '/11-economics/' },
+    { text: '递归自我改进与 AI 进步速度', link: '/11-economics/recursive-self-improvement-and-ai-progress' }
+  ] }]
 }
 
 function sidebarAgent() {

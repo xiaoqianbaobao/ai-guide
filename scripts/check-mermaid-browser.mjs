@@ -41,6 +41,11 @@ function call(method, params = {}) {
   return new Promise((resolve, reject) => { const id = ++nextId; pending.set(id, { resolve, reject }); socket.send(JSON.stringify({ id, method, params })) })
 }
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
+async function evaluate(expression) {
+  const result = await call('Runtime.evaluate', { returnByValue: true, expression })
+  if (result.exceptionDetails) throw new Error(result.exceptionDetails.text)
+  return result.result?.value
+}
 const failures = []
 let graphs = 0
 try {
@@ -51,11 +56,44 @@ try {
     await call('Page.navigate', { url })
     let result
     for (let attempt = 0; attempt < 30; attempt++) {
-      await delay(400)
-      const evaluation = await call('Runtime.evaluate', { returnByValue: true, expression: `(() => {const diagrams=[...document.querySelectorAll('.next-article .mermaid')];return {url:location.href,ready:document.readyState,containers:diagrams.length,svg:document.querySelectorAll('.next-article .mermaid svg').length,annotated:diagrams.filter(x=>x.hasAttribute('data-overflowing')).length,scrollErrors:diagrams.filter(x=>{const overflow=x.scrollWidth>x.clientWidth+1;return x.dataset.overflowing!==String(overflow)||(overflow&&(x.tabIndex!==0||x.getAttribute('role')!=='region'||!x.getAttribute('aria-label')))||(!overflow&&x.hasAttribute('tabindex'))}).length,errors:diagrams.filter(x=>/syntax error|error rendering|parse error/i.test(x.textContent)).length,overflow:document.documentElement.scrollWidth>innerWidth}})()` })
-      result = evaluation.result?.value
-      if (result?.url === url && result.ready === 'complete' && ((result.svg >= count && result.annotated >= count && !result.scrollErrors) || result.errors)) break
+      await delay(200)
+      result = await evaluate(`(() => ({url:location.href,ready:document.readyState,containers:document.querySelectorAll('.next-article .mermaid-deferred').length,heavyLoaded:performance.getEntriesByType('resource').some(item=>/Mermaid\\.[^/]+\\.js/.test(item.name))}))()`)
+      if (result?.url === url && result.ready === 'complete' && result.containers === count) break
     }
+
+    if (result?.containers === count && route === '10-product-fde/learning-product.html') {
+      const lazyState = await evaluate(`(() => {
+        const first = document.querySelector('.next-article .mermaid-deferred')
+        return {belowPrefetch:!!first && first.getBoundingClientRect().top > innerHeight + 280,
+          rendered:!!first?.querySelector('.mermaid svg'),heavyLoaded:performance.getEntriesByType('resource').some(item=>/Mermaid\\.[^/]+\\.js/.test(item.name))}
+      })()`)
+      if (!lazyState.belowPrefetch || lazyState.rendered || lazyState.heavyLoaded) {
+        failures.push({ route, expected: 'below-fold Mermaid deferred', result: lazyState })
+      }
+    }
+
+    for (let index = 0; index < count && result?.containers === count; index++) {
+      await evaluate(`document.querySelectorAll('.next-article .mermaid-deferred')[${index}]?.scrollIntoView({block:'center',behavior:'auto'})`)
+      for (let attempt = 0; attempt < 60; attempt++) {
+        await delay(200)
+        const ready = await evaluate(`(() => {
+          const host = document.querySelectorAll('.next-article .mermaid-deferred')[${index}]
+          const chart = host?.querySelector('.mermaid')
+          return !!chart?.querySelector('svg') && chart.hasAttribute('data-overflowing')
+        })()`)
+        if (ready) break
+      }
+    }
+
+    result = await evaluate(`(() => {
+      const diagrams=[...document.querySelectorAll('.next-article .mermaid')]
+      return {url:location.href,ready:document.readyState,containers:document.querySelectorAll('.next-article .mermaid-deferred').length,
+        svg:document.querySelectorAll('.next-article .mermaid svg').length,
+        annotated:diagrams.filter(x=>x.hasAttribute('data-overflowing')).length,
+        scrollErrors:diagrams.filter(x=>{const overflow=x.scrollWidth>x.clientWidth+1;return x.dataset.overflowing!==String(overflow)||(overflow&&(x.tabIndex!==0||x.getAttribute('role')!=='region'||!x.getAttribute('aria-label')))||(!overflow&&x.hasAttribute('tabindex'))}).length,
+        errors:diagrams.filter(x=>/syntax error|error rendering|parse error/i.test(x.textContent)).length,
+        overflow:document.documentElement.scrollWidth>innerWidth}
+    })()`)
     const ok = result?.url === url && result.containers === count && result.svg === count && result.annotated === count && !result.scrollErrors && !result.errors && !result.overflow
     graphs += result?.svg || 0
     if (!ok) failures.push({ route, expected: count, result })

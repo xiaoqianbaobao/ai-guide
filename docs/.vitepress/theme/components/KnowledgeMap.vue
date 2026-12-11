@@ -62,6 +62,7 @@ const modules: ModuleItem[] = [
   { id: 'ontology', name: '本体论与知识表示', link: '/07-ontology/' },
   { id: 'self-evolving-skills', name: '自进化 Skills', link: '/08-self-evolving-skills/' },
   { id: 'data-governance', name: '数据治理', link: '/09-data-governance/' },
+  { id: 'economics', name: '经济与组织', link: '/11-economics/' },
   { id: 'cases', name: '实战案例', link: '/agent/' }
 ]
 </script>

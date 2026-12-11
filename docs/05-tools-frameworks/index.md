@@ -47,8 +47,9 @@ module: tools
 8. 接着读 [Spring AI 框架原理](./spring-ai-framework)，理解 Java 企业应用里 AI 集成层如何设计。
 9. 再读 [Spring AI ChatClient Advisor 与 Structured Output 实战](./spring-ai-chatclient-advisors-practice)，把调用入口、Advisor 链、结构化输出与 Tool Calling 落到业务代码里。
 10. 接着读 [Agent Skills](./agent-skills)，理解流程知识、模板和脚本怎样被打包成可发现、可加载、可复用能力。
-11. 最后读 [Harness 设计](./harness-design)，理解运行时控制结构怎样治理 skills、工具权限、上下文和恢复路径。
-12. 如果你想看真实项目源码拆解，再读 [DeerFlow Harness 深度拆解](../agent/cases/deerflow-harness-deep-dive/)，把前面的概念放回一个完整运行时引擎里。
+11. 再读 [可互操作的上下文](./interoperable-context)，区分知识、指令、技能、工具授权与私有记忆，理解跨 Agent 复用的治理边界。
+12. 最后读 [Harness 设计](./harness-design)，理解运行时控制结构怎样治理 skills、工具权限、上下文和恢复路径。
+13. 如果你想看真实项目源码拆解，再读 [DeerFlow Harness 深度拆解](../agent/cases/deerflow-harness-deep-dive/)，把前面的概念放回一个完整运行时引擎里。
 
 补充阅读：[Agent 工程闭环](./agent-engineering-loop) 将长任务、权限、可观测性和评估串成可恢复的工程流程。
 
@@ -66,6 +67,7 @@ module: tools
 | [Spring AI 框架原理](./spring-ai-framework) | 工程 | 理解 Java 生态中的模型、Advisor、Tool Calling 与 RAG 集成 |
 | [Spring AI ChatClient Advisor 与 Structured Output 实战](./spring-ai-chatclient-advisors-practice) | 工程 | 理解 ChatClient、Advisor 顺序、结构化输出与工具调用的落地方式 |
 | [Agent Skills](./agent-skills) | 工程 | 理解可发现、可加载、可复用的流程知识包 |
+| [可互操作的上下文](./interoperable-context) | 标准/安全 | 译读行业倡议，分析格式、运行时、语义和权限的迁移差异 |
 | [Harness 设计](./harness-design) | 工程 | 理解运行时控制结构如何治理长任务、权限与恢复 |
 | [DeerFlow Harness 深度拆解](../agent/cases/deerflow-harness-deep-dive/) | 案例/源码拆解 | 把 Harness、运行时、中间件链、检查点与多租户设计放回真实项目源码 |
 

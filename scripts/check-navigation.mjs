@@ -34,6 +34,17 @@ for (const file of await allHtml(output)) {
 }
 const errors = []
 let edges = 0
+const sellerCourseRoutes = new Set([
+  '/seller',
+  '/seller/evidence-led-fundraising',
+  '/10-product-fde/content-to-first-customer',
+  '/10-product-fde/pricing-first-offer'
+])
+function courseSection(route) {
+  if (sellerCourseRoutes.has(route)) return '/seller'
+  if (route === '/models/python-basics' || route.startsWith('/models/python-basics/')) return '/models/python-basics'
+  return '/' + route.split('/')[1]
+}
 for (const [current, { links, entries, position }] of pages) {
   const matches = entries.map((entry, index) => entry.current ? index : -1).filter(index => index >= 0)
   const matchingPaths = entries.filter(entry => entry.path === current)
@@ -57,8 +68,7 @@ for (const [current, { links, entries, position }] of pages) {
     if (!other) { errors.push(`${current} ${direction}: 找不到 ${target}`); continue }
     const reverse = direction === 'next' ? 'prev' : 'next'
     if (other.links[reverse] !== current) errors.push(`${current} ${direction}: ${target} 的 ${reverse} 指向 ${other.links[reverse] ?? '空'}`)
-    const section = s => (s === '/models/python-basics' || s.startsWith('/models/python-basics/')) ? '/models/python-basics' : '/' + s.split('/')[1]
-    if (section(current) !== section(target)) errors.push(`${current} ${direction}: 意外跨专题到 ${target}`)
+    if (courseSection(current) !== courseSection(target)) errors.push(`${current} ${direction}: 意外跨专题到 ${target}`)
   }
 }
 for (const [from, target] of [

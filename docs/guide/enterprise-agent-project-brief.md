@@ -215,4 +215,4 @@ python3 -m unittest test_compare_retrieval -v
 
 完成后，你应该能展示问题卡、两次工单回执、至少一条失败记录和试点验收草案，并明确每一项哪些来自实际运行、哪些仍是假设。将真实访谈、采购需求或客户资料用于练习前，应获得授权并按约定保护数据；公开示例不需要真实资料。
 
-继续学习：[跨服务写入与恢复](../agent/cases/cross-service-write-recovery)解释超时后如何对账；[从试点到第一个客户](../10-product-fde/pilot-to-first-customer)帮助你准备试点范围、证据和商业沟通。课程整体进度见[企业 Agent 项目课规划](./enterprise-agent-course)。
+继续学习：[跨服务写入与恢复](../agent/cases/cross-service-write-recovery)解释超时后如何对账；Builder 的[产品试点设计与评估](../10-product-fde/pilot-to-first-customer)帮助你准备范围、证据和退出条件。课程整体进度见[企业 Agent 项目课规划](./enterprise-agent-course)。

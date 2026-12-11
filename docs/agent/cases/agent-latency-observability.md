@@ -76,6 +76,6 @@ python3 -m unittest -v
 
 ## 继续练习
 
-在[本地企业助手闭环](./enterprise-agent-local-lab)中选择一次模拟工具调用，先写下开始、结束、状态和允许保存的字段；再人为增加延迟或模拟失败，比较任务总耗时与工具耗时。不要使用真实客户内容。完成后继续阅读 [Agent 工程闭环](../../05-tools-frameworks/agent-engineering-loop)中的可观测性与故障恢复。
+在[本地企业助手闭环](./enterprise-agent-local-lab)中选择一次模拟工具调用，先写下开始、结束、状态和允许保存的字段；再人为增加延迟或模拟失败，比较任务总耗时与工具耗时。不要使用真实客户内容。完成后继续阅读 [Agent 工程闭环](../../05-tools-frameworks/agent-engineering-loop)中的可观测性与故障恢复；如果你要把等待、人工审批和数据库恢复连成一个长任务，再读[从告警到恢复：可交接的 Agent 工作流](../../05-tools-frameworks/performance-factory-stateful-workflows)。
 
 外部资料核验：2026-12-04。

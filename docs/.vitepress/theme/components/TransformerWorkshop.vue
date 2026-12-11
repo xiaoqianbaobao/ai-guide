@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import KVCacheScene from './KVCacheScene.vue'
+import TransformerStackScene from './TransformerStackScene.vue'
 import { rotate2d, cacheProjectionCount, topKProbabilities, sampleIndex } from '../utils/labs-math.mjs'
 
 const chapters = ['位置与向量', '注意力遮罩', '层与残差', 'KV Cache', '采样']
@@ -51,7 +52,6 @@ const rotated = computed(() => {
   return rotate2d(embeddings[token.value], angle)
 })
 const layer = ref(1)
-const towerAngle = ref(0)
 const pulseVersion = ref(0)
 const blockStep = ref(0)
 const blockSteps = [
@@ -114,22 +114,26 @@ const fmt = (n: number) => n.toFixed(3)
     <section v-else-if="chapter === 1" class="panel"><p class="eyebrow">第二步 · 注意力</p><h2>当前位置可以读取谁？</h2><p>从固定的 Q、K、V 出发，观察因果遮罩如何改变 softmax 权重与输出。</p><AttentionMaskLab v-model:current="attentionCurrent" v-model:causal="attentionCausal" v-model:value-set="attentionValueSet" /></section>
     <section v-else-if="chapter === 2" class="panel">
       <p class="eyebrow">第三步 · 层叠结构</p><h2>一层做什么，多层又意味着什么？</h2>
-      <p>每块板代表一整层。先选中一块板，再在下方逐步展开这一层：跟着一个两维向量，看看它如何经过注意力和两次残差相加。</p>
-      <label class="control" for="workshop-layer">当前层：{{ layer }} / 6</label><input id="workshop-layer" v-model.number="layer" type="range" min="1" max="6" step="1">
-      <label class="control" for="workshop-angle">调整观察角度：{{ towerAngle }}°</label><input id="workshop-angle" v-model.number="towerAngle" type="range" min="-35" max="35" step="5">
-      <div class="tower-stage" aria-hidden="true">
-        <div :key="pulseVersion" class="tower-scene" :class="{ 'is-pulsing': pulseVersion > 0 }" :style="{ '--tower-angle': `${towerAngle}deg` }">
-          <div v-for="i in 6" :key="i" class="tower-plate" :class="{ selected: i === layer }" :style="{ transform: `translateZ(${(i - 1) * 20}px)`, animationDelay: `${(i - 1) * 0.16}s` }"><span>第 {{ i }} 层</span></div>
-        </div>
-      </div>
-      <div class="tower-controls"><button type="button" @click="pulseVersion++">播放信息流示意</button><span aria-live="polite">{{ pulseVersion ? '示意动画已触发' : `已选择第 ${layer} 层` }}</span></div>
+      <p>这个 3D 堆栈把一层拆成注意力、残差、前馈网络和残差。拖动画面改变观察角度，点某一层或下方 L1–L6 切换；随后在下面逐步追踪教学向量。</p>
+      <TransformerStackScene v-model:layer="layer" :pulse-version="pulseVersion" />
+      <div class="tower-controls"><button type="button" @click="pulseVersion++">演示 token 逐层传递</button><span aria-live="polite">{{ pulseVersion ? `token 从输入端经过 6 层到达输出；当前展开第 ${layer} 层` : `信息向上经过 6 个 Transformer 层；当前展开第 ${layer} 层` }}</span></div>
       <div class="block-walkthrough" aria-label="选中层的计算步骤">
-        <p class="walkthrough-title">展开第 {{ layer }} 层 · 点击每一步</p>
-        <div class="blocks"><button v-for="(step, index) in blockSteps" :key="step.name" type="button" :aria-pressed="blockStep === index" @click="blockStep = index"><span>{{ index + 1 }}. {{ step.name }}</span><small>{{ step.value }}</small></button></div>
+        <p class="walkthrough-title">展开第 {{ layer }} 层 · 跟着同一个向量走</p>
+        <p class="block-flow-caption">这一层把输入表示 <code>x</code> 传给注意力，再将更新量加回；随后通过前馈网络，再做一次残差相加。</p>
+        <div class="transformer-flow" role="group" aria-label="Transformer 单层内部的数据流，选择一个步骤查看数值变化">
+          <template v-for="(step, index) in blockSteps" :key="step.name">
+            <button class="transformer-flow__step" type="button" :aria-current="blockStep === index ? 'step' : undefined" @click="blockStep = index">
+              <span class="transformer-flow__index">0{{ index + 1 }}</span>
+              <strong>{{ step.name }}</strong>
+              <code>{{ step.value }}</code>
+            </button>
+            <span v-if="index < blockSteps.length - 1" class="transformer-flow__arrow" aria-hidden="true">→</span>
+          </template>
+        </div>
         <div class="step-detail" aria-live="polite"><strong>{{ blockSteps[blockStep].name }}：{{ blockSteps[blockStep].value }}</strong><p>{{ blockSteps[blockStep].detail }}</p><code>{{ blockSteps[blockStep].calculation }}</code></div>
         <div class="step-actions"><button type="button" :disabled="blockStep === 0" @click="blockStep--">上一步</button><span>{{ blockStep + 1 }} / {{ blockSteps.length }}</span><button type="button" :disabled="blockStep === blockSteps.length - 1" @click="blockStep++">下一步</button></div>
       </div>
-      <p class="note">层塔展示层级关系，数值是每一层复用的独立教学例子，不会随层号改变，也不计算模型激活。这里省略归一化；归一化位置、激活函数和具体结构随架构而异。系统设置为减少动态效果时，动画会关闭。</p>
+      <p class="note">3D 堆栈只展示常见 decoder block 的概念关系，不表示精确比例、张量大小或某个具体模型的完整结构。数值是每层复用的独立教学例子，不会随层号改变，也不计算模型激活。这里省略归一化；归一化位置、激活函数和具体结构随架构而异。系统设置为减少动态效果时，token 动画会静止显示。</p>
     </section>
     <section v-else-if="chapter === 3" class="panel">
       <p class="eyebrow">第四步 · 推理缓存</p><h2>为什么要保存已经算过的 K、V？</h2>
@@ -167,15 +171,106 @@ const fmt = (n: number) => n.toFixed(3)
 <style scoped>
 .vector-visual{display:flex;align-items:center;justify-content:center;gap:1rem;flex-wrap:wrap;margin:1rem 0;padding:1rem;border:1px solid var(--next-border);border-radius:8px;background:var(--next-panel)}.vector-visual svg{width:min(100%,220px);height:auto}.vector-legend{display:grid;gap:.5rem;max-width:12rem;color:var(--next-muted);font-size:.85rem}.vector-legend span{display:flex;align-items:center;gap:.5rem}.vector-legend i{display:inline-block;width:1.5rem;border-top:3px solid var(--next-accent)}.vector-legend i.original{border-top:2px dashed var(--next-muted)}.vector-legend small{line-height:1.5}
 .cache-visual{margin:1rem 0;padding:1rem;background:var(--next-panel);border:1px solid var(--next-border);border-radius:8px}.cache-visual>strong{display:block;line-height:1.5}.cache-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(55px,1fr));gap:.45rem;margin:.8rem 0}.cache-cell{display:grid;gap:.15rem;text-align:center;padding:.5rem .25rem;border:1px solid var(--next-border);border-radius:6px;background:var(--next-bg)}.cache-cell small{font-size:.75rem}.cache-cell.current{border-color:var(--next-accent);color:var(--next-accent);font-weight:700}.cache-cell.recalculated{border-color:#b66e3c}.cache-ellipsis{align-self:center;text-align:center;font-size:.8rem;color:var(--next-muted)}.cache-visual p{margin:.5rem 0 0;font-size:.9rem;line-height:1.6;color:var(--next-muted)}
-.tower-stage{height:250px;display:grid;place-items:center;margin:1rem 0;background:var(--next-panel);border:1px solid var(--next-border);border-radius:8px;overflow:hidden;perspective:800px}
-.tower-scene{position:relative;width:150px;height:90px;transform-style:preserve-3d;transform:translateY(38px) rotateX(58deg) rotateZ(-30deg) rotateY(var(--tower-angle));transition:transform .2s ease}
 .panel h2:focus-visible{outline:3px solid var(--next-accent);outline-offset:4px}
-.tower-plate{position:absolute;inset:0;display:grid;place-items:center;border:2px solid var(--next-accent);border-radius:10px;background:var(--next-panel);color:var(--next-text);font-weight:700;opacity:.86;box-shadow:0 5px 12px #0002}
-.tower-plate.selected{background:var(--next-accent);color:var(--next-panel);opacity:1}
-.is-pulsing .tower-plate{animation:tower-pulse .65s ease 1}
 .tower-controls{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin:1rem 0}.tower-controls span{font-size:.9rem;color:var(--next-muted)}
 .block-walkthrough{margin:1rem 0;padding:1rem;border:1px solid var(--next-border);border-radius:8px;background:var(--next-panel)}.walkthrough-title{margin:0 0 .8rem;font-weight:700}.blocks button{display:grid;gap:.3rem;text-align:left;white-space:normal}.blocks button small{color:var(--next-muted);font-variant-numeric:tabular-nums}.step-detail{margin-top:1rem;padding:1rem;border-left:3px solid var(--next-accent);background:var(--next-bg);border-radius:4px}.step-detail p{margin:.5rem 0;line-height:1.7}.step-detail code{white-space:normal;overflow-wrap:anywhere}.step-actions{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.8rem}.step-actions span{color:var(--next-muted)}
-@keyframes tower-pulse{50%{background:#e9b95f;color:#1b2420;opacity:1}}
-@media(max-width:400px){.tower-scene{transform:translateY(32px) scale(.8) rotateX(58deg) rotateZ(-30deg) rotateY(var(--tower-angle))}}
-@media(prefers-reduced-motion:reduce){.tower-scene{transition:none}.is-pulsing .tower-plate{animation:none}}
+</style>
+
+<style scoped>
+.block-flow-caption {
+  margin: 0.25rem 0 0.8rem;
+  color: var(--next-muted);
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+.block-flow-caption code {
+  color: var(--next-accent);
+}
+
+.transformer-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.45rem;
+  margin: 1rem 0;
+}
+
+.transformer-flow__step {
+  display: grid;
+  min-width: 0;
+  min-height: 112px;
+  align-content: start;
+  justify-items: start;
+  gap: 0.55rem;
+  padding: 0.75rem;
+  text-align: left;
+  white-space: normal;
+  background: var(--next-bg);
+  transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.transformer-flow__step:hover {
+  transform: translateY(-2px);
+}
+
+.transformer-flow__step[aria-current="step"] {
+  border-color: var(--next-accent);
+  background: color-mix(in srgb, var(--next-accent) 9%, var(--next-panel));
+  box-shadow: inset 0 3px var(--next-accent), 0 6px 18px #292b3c0c;
+}
+
+.transformer-flow__index {
+  color: var(--next-accent);
+  font: 700 0.7rem/1 ui-monospace, monospace;
+  letter-spacing: 0.08em;
+}
+
+.transformer-flow__step strong {
+  line-height: 1.35;
+}
+
+.transformer-flow__step code {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  background: var(--next-panel);
+  font-size: 0.8rem;
+}
+
+.transformer-flow__arrow {
+  color: var(--next-muted);
+  font-size: 1rem;
+}
+
+.transformer-flow__step:focus-visible {
+  outline: 3px solid var(--next-accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 850px) {
+  .transformer-flow {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .transformer-flow__step {
+    min-height: auto;
+  }
+
+  .transformer-flow__arrow {
+    align-self: center;
+    transform: rotate(90deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .transformer-flow__step {
+    transition: none;
+  }
+
+  .transformer-flow__step:hover {
+    transform: none;
+  }
+}
 </style>

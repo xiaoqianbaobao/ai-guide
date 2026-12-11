@@ -1,6 +1,6 @@
 ---
 title: 先修知识
-description: 开始 AI Guide 前建议具备的基础
+description: 开始造与见的技术学习路线前，建议具备的基础
 ---
 
 # 先修知识

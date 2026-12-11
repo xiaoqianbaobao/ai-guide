@@ -36,6 +36,20 @@ const searchButton = ref<HTMLButtonElement | null>(null)
 const documents = ref<SearchDocument[]>([])
 const searchLoading = ref(false)
 const searchError = ref(false)
+const activeSearchResult = ref(0)
+let searchIndexPromise: Promise<void> | null = null
+function ensureSearchIndex() {
+  if (documents.value.length) return Promise.resolve()
+  if (searchIndexPromise) return searchIndexPromise
+  searchLoading.value = true
+  searchError.value = false
+  searchIndexPromise = import('./search.data')
+    .then(({ data }) => { documents.value = data })
+    .catch(() => { searchError.value = true })
+    .finally(() => { searchLoading.value = false; searchIndexPromise = null })
+  return searchIndexPromise
+}
+watch(query, value => { if (value.trim()) void ensureSearchIndex() })
 async function toggleSearch() {
   searchOpen.value = !searchOpen.value
   if (!searchOpen.value) { searchButton.value?.focus(); return }
@@ -44,12 +58,7 @@ async function toggleSearch() {
   openDropdown.value = null
   await nextTick()
   searchInput.value?.focus()
-  if (documents.value.length || searchLoading.value) return
-  searchLoading.value = true
-  searchError.value = false
-  try { documents.value = (await import('./search.data')).data }
-  catch { searchError.value = true }
-  finally { searchLoading.value = false }
+  if (query.value.trim()) void ensureSearchIndex()
 }
 function handleShortcut(event: KeyboardEvent) {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
@@ -59,12 +68,20 @@ function handleShortcut(event: KeyboardEvent) {
   }
 }
 function closePanels() {
-  if (searchOpen.value) { searchOpen.value = false; searchButton.value?.focus() }
+  let focusTarget: HTMLElement | null = null
+  if (searchOpen.value) focusTarget = searchButton.value
+  else if (openDropdown.value) focusTarget = document.querySelector<HTMLButtonElement>('.next-dropdown-trigger[aria-expanded="true"]')
+  else if (menuOpen.value) focusTarget = document.querySelector<HTMLButtonElement>('.next-mobile-menu')
+  else if (sidebarOpen.value) focusTarget = document.querySelector<HTMLButtonElement>('.next-mobile-lessons')
+  else if (mobileOutline.value?.open) focusTarget = mobileOutline.value.querySelector('summary')
+  else if (readingSettings.value?.open) focusTarget = readingSettings.value.querySelector('summary')
+  if (searchOpen.value) searchOpen.value = false
   menuOpen.value = false
   sidebarOpen.value = false
   openDropdown.value = null
   if (mobileOutline.value) mobileOutline.value.open = false
   if (readingSettings.value) readingSettings.value.open = false
+  if (focusTarget) void nextTick(() => focusTarget?.focus())
 }
 function handleOutsideClick(event: PointerEvent) {
   if (!(event.target as Element | null)?.closest('.next-dropdown')) openDropdown.value = null
@@ -118,12 +135,17 @@ function scrollContentWithKeyboard(event: KeyboardEvent) {
   event.preventDefault()
 }
 const focus = ref(false)
+const readingProgress = ref(0)
 const headings = ref<{ id: string; title: string; level: number }[]>([])
 const activeHeading = ref('')
+const activeHeadingIndex = computed(() => headings.value.findIndex(heading => heading.id === activeHeading.value))
+const currentHeading = computed(() => headings.value[activeHeadingIndex.value] ?? headings.value[0] ?? null)
 let headingElements: HTMLElement[] = []
 let headingFrame = 0
 function updateActiveHeading() {
   headingFrame = 0
+  const maxScroll = document.documentElement.scrollHeight - window.innerHeight
+  readingProgress.value = maxScroll > 0 ? Math.min(100, Math.max(0, window.scrollY / maxScroll * 100)) : 100
   if (!headingElements.length) { activeHeading.value = ''; return }
   const header = document.querySelector<HTMLElement>('.next-header')
   const threshold = (header?.getBoundingClientRect().bottom ?? 64) + 24
@@ -262,11 +284,28 @@ const searchResults = computed(() => {
     .sort((a, b) => b.score - a.score || a.index - b.index)
     .slice(0, 20).map(match => match.item)
 })
+watch(searchResults, () => { activeSearchResult.value = 0 })
+function moveSearchResult(delta: number) {
+  const total = searchResults.value.length
+  if (!total) return
+  activeSearchResult.value = (activeSearchResult.value + delta + total) % total
+  void nextTick().then(() => {
+    document.getElementById(`next-search-result-${activeSearchResult.value}`)?.scrollIntoView({ block: 'nearest' })
+  })
+}
+function activateSearchResult() {
+  if (!searchResults.value.length) return
+  const link = document.getElementById(`next-search-result-${activeSearchResult.value}`)
+  if (link instanceof HTMLAnchorElement) link.click()
+}
 function excerpt(item: SearchDocument) {
   const text = item.text.toLowerCase()
   const positions = searchTerms.value.map(term => text.indexOf(term)).filter(index => index >= 0)
   const i = positions.length ? Math.min(...positions) : -1
-  return i < 0 ? item.text.slice(0, 100) : item.text.slice(Math.max(0, i - 30), i + 90)
+  const start = i < 0 ? 0 : Math.max(0, i - 30)
+  const end = i < 0 ? 100 : i + 90
+  // Match case-insensitively, but show the source's original spelling.
+  return item.text.slice(start, end)
 }
 function href(path: string) { return withBase(path) }
 function active(path: string) {
@@ -277,6 +316,17 @@ const lessonPosition = computed(() => {
   const index = links.value.findIndex(item => active(item.link))
   return index < 0 ? null : { index: index + 1, total: links.value.length }
 })
+function isNavGroup(child: unknown): child is { text?: string; items: { text: string; link: string }[] } {
+  return typeof child === 'object' && child !== null && Array.isArray((child as { items?: unknown }).items)
+}
+function navChildKey(child: unknown, index: number) {
+  if (isNavGroup(child)) return child.text ?? `group-${index}`
+  if (typeof child === 'object' && child !== null && 'link' in child) return String((child as { link: unknown }).link)
+  return `item-${index}`
+}
+function navPanelId(label: string) {
+  return `nav-menu-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
+}
 const prev = computed(() => frontmatter.value.prev as LessonLink | false)
 const next = computed(() => frontmatter.value.next as LessonLink | false)
 watch(() => route.path, () => { menuOpen.value = false; sidebarOpen.value = false; openDropdown.value = null; searchOpen.value = false; bookmarkMessage.value = ''; if (mobileOutline.value) mobileOutline.value.open = false; if (readingSettings.value) readingSettings.value.open = false; void updateHeadings() }, { flush: 'post' })
@@ -290,19 +340,20 @@ watch(() => route.path, () => { menuOpen.value = false; sidebarOpen.value = fals
       <nav id="site-navigation" class="next-topnav" :class="{ 'is-open': menuOpen }" aria-label="主导航">
         <template v-for="item in theme.nav" :key="item.text">
           <a v-if="item.link" :href="href(item.link)">{{ item.text }}</a>
-          <div v-else class="next-dropdown"><button type="button" class="next-dropdown-trigger" :aria-expanded="openDropdown === item.text" @click="openDropdown = openDropdown === item.text ? null : item.text">{{ item.text }} <span aria-hidden="true">⌄</span></button><div v-if="openDropdown === item.text" class="next-dropdown-panel"><a v-for="child in item.items" :key="child.link" :href="href(child.link)">{{ child.text }}</a></div></div>
+          <div v-else class="next-dropdown"><button type="button" class="next-dropdown-trigger" :aria-expanded="openDropdown === item.text" :aria-controls="navPanelId(item.text)" @click="openDropdown = openDropdown === item.text ? null : item.text">{{ item.text }} <span aria-hidden="true">⌄</span></button><div v-show="openDropdown === item.text" :id="navPanelId(item.text)" class="next-dropdown-panel"><template v-for="(child, childIndex) in item.items" :key="navChildKey(child, childIndex)"><section v-if="isNavGroup(child)" class="next-dropdown-group"><h3>{{ child.text }}</h3><a v-for="link in child.items" :key="link.link" :href="href(link.link)">{{ link.text }}</a></section><a v-else :href="href(child.link)">{{ child.text }}</a></template></div></div>
         </template>
-        <WechatRail v-if="!home" />
       </nav>
       <div class="next-header-actions"><button ref="searchButton" type="button" @click="toggleSearch" :aria-expanded="searchOpen" aria-keyshortcuts="Control+K Meta+K">搜索</button><button type="button" @click="isDark = !isDark" :aria-label="appearanceReady && isDark ? '切换浅色模式' : '切换深色模式'">{{ appearanceReady && isDark ? '☼' : '☾' }}</button><button class="next-mobile-menu" type="button" :aria-expanded="menuOpen" aria-controls="site-navigation" @click="menuOpen = !menuOpen; sidebarOpen = false; openDropdown = null; searchOpen = false">导航</button><button v-if="!home && group.length" class="next-mobile-lessons" type="button" :aria-expanded="sidebarOpen" aria-controls="lesson-navigation" @click="sidebarOpen = !sidebarOpen; focus = false; menuOpen = false; openDropdown = null; searchOpen = false">课程</button></div>
     </header>
-    <div v-if="searchOpen" class="next-search" role="search"><label for="next-search-input">搜索文章全文</label><input id="next-search-input" ref="searchInput" v-model="query" type="search" placeholder="输入关键词，用空格分隔"><p v-if="!query.trim()">输入关键词查找文章</p><p v-else-if="searchLoading">正在加载搜索索引…</p><p v-else-if="searchError">搜索索引加载失败，请关闭后重试。</p><p v-else-if="!searchResults.length">没有找到匹配的文章</p><a v-for="item in searchResults" :key="item.url" :href="href(item.url)"><strong>{{ item.title }}</strong><small>{{ excerpt(item) }}</small></a></div>
+    <div v-if="!home" class="next-reading-progress" role="progressbar" aria-label="文章阅读进度" :aria-valuenow="Math.round(readingProgress)" aria-valuemin="0" aria-valuemax="100"><span :style="{ width: `${readingProgress}%` }"></span></div>
+    <div v-if="searchOpen" class="next-search" role="search"><label for="next-search-input">搜索文章全文</label><input id="next-search-input" ref="searchInput" v-model="query" type="search" role="combobox" aria-autocomplete="list" aria-controls="next-search-results" :aria-expanded="searchResults.length > 0" :aria-activedescendant="searchResults.length ? `next-search-result-${activeSearchResult}` : undefined" placeholder="输入关键词，用空格分隔" @keydown.down.prevent="moveSearchResult(1)" @keydown.up.prevent="moveSearchResult(-1)" @keydown.enter.prevent="activateSearchResult"><p v-if="!query.trim()">输入关键词查找文章</p><p v-else-if="searchLoading">正在加载搜索索引…</p><p v-else-if="searchError">搜索索引加载失败，请关闭后重试。</p><p v-else-if="!searchResults.length">没有找到匹配的文章</p><div v-if="searchResults.length" id="next-search-results" class="next-search-results" role="listbox" aria-label="搜索结果"><a v-for="(item, index) in searchResults" :id="`next-search-result-${index}`" :key="item.url" :href="href(item.url)" role="option" :aria-selected="activeSearchResult === index" tabindex="-1" @mouseenter="activeSearchResult = index"><strong>{{ item.title }}</strong><small>{{ excerpt(item) }}</small></a></div></div>
     <main v-if="home" id="main" class="next-home"><Content /></main>
     <div v-else class="next-layout" :class="{ 'is-focus': focus, 'is-menu-open': sidebarOpen }">
       <aside id="lesson-navigation" class="next-sidebar" aria-label="课程目录"><section v-for="part in group" :key="part.text"><h2>{{ part.text }}</h2><a v-for="item in part.items" :key="item.link" :href="href(item.link)" :aria-current="active(item.link) ? 'page' : undefined">{{ item.text }}</a></section></aside>
-      <main id="main" class="next-main"><article class="next-article vp-doc" :style="{ '--reading-size': readingSize + 'px' }" @click="copyCode" @keydown="scrollContentWithKeyboard"><div class="next-reading-tools"><div class="next-reading-actions"><button type="button" class="next-focus" :aria-pressed="focus" @click="focus = !focus">{{ focus ? '退出专注' : '专注阅读' }}</button><details ref="readingSettings" class="next-reading-settings"><summary>阅读设置</summary><div class="next-reading-settings__panel"><span>正文字号</span><div class="next-reading-sizes" role="group" aria-label="正文字号"><button v-for="size in readingSizes" :key="size" type="button" :aria-pressed="readingSize === size" @click="setReadingSize(size)">{{ size }}<span class="sr-only"> 像素</span></button></div><button type="button" class="next-bookmark" @click="bookmarkPage">保存此页，稍后继续</button><small aria-live="polite">{{ bookmarkMessage || '保存在此浏览器' }}</small></div></details></div><span v-if="lessonPosition" class="next-position" :data-lesson-index="lessonPosition.index" :data-lesson-total="lessonPosition.total">本专题第 {{ lessonPosition.index }} / {{ lessonPosition.total }} 篇</span></div><details v-if="headings.length" ref="mobileOutline" class="next-mobile-outline"><summary>本文目录</summary><nav aria-label="本文目录"><a v-for="heading in headings" :key="heading.id" :class="{ sub: heading.level > 2 }" :aria-current="heading.id === activeHeading ? 'location' : undefined" :href="'#' + encodeURIComponent(heading.id)" @click="mobileOutline && (mobileOutline.open = false)">{{ heading.title }}</a></nav></details><Content /><nav v-if="prev || next" class="prev-next" aria-label="课程分页"><a v-if="prev" class="pager-link prev" :href="href(prev.link)"><small>本专题上一篇</small><strong>{{ prev.text }}</strong></a><a v-if="next" class="pager-link next" :href="href(next.link)"><small>本专题下一篇</small><strong>{{ next.text }}</strong></a></nav></article></main>
+      <main id="main" class="next-main"><article class="next-article vp-doc" :style="{ '--reading-size': readingSize + 'px' }" @click="copyCode" @keydown="scrollContentWithKeyboard"><div class="next-reading-tools"><div class="next-reading-actions"><button type="button" class="next-focus" :aria-pressed="focus" @click="focus = !focus">{{ focus ? '退出专注' : '专注阅读' }}</button><details ref="readingSettings" class="next-reading-settings"><summary>阅读设置</summary><div class="next-reading-settings__panel"><span>正文字号</span><div class="next-reading-sizes" role="group" aria-label="正文字号"><button v-for="size in readingSizes" :key="size" type="button" :aria-pressed="readingSize === size" @click="setReadingSize(size)">{{ size }}<span class="sr-only"> 像素</span></button></div><button type="button" class="next-bookmark" @click="bookmarkPage">保存此页，稍后继续</button><small aria-live="polite">{{ bookmarkMessage || '保存在此浏览器' }}</small></div></details></div><span v-if="lessonPosition" class="next-position" :data-lesson-index="lessonPosition.index" :data-lesson-total="lessonPosition.total">本专题第 {{ lessonPosition.index }} / {{ lessonPosition.total }} 篇</span></div><div v-if="currentHeading" class="next-reading-compass" aria-label="当前文章的章节阅读进度"><span class="next-reading-compass__label">本页章节</span><strong>{{ String(Math.max(0, activeHeadingIndex) + 1).padStart(2, '0') }}<i>/</i>{{ String(headings.length).padStart(2, '0') }}</strong><a :href="'#' + encodeURIComponent(currentHeading.id)">{{ currentHeading.title }}</a><span class="next-reading-compass__track" aria-hidden="true"><i :style="{ width: `${readingProgress}%` }"></i></span><span class="next-reading-compass__percent">{{ Math.round(readingProgress) }}%</span></div><details v-if="headings.length" ref="mobileOutline" class="next-mobile-outline"><summary>本文目录</summary><nav aria-label="本文目录"><a v-for="heading in headings" :key="heading.id" :class="{ sub: heading.level > 2 }" :aria-current="heading.id === activeHeading ? 'location' : undefined" :href="'#' + encodeURIComponent(heading.id)" @click="mobileOutline && (mobileOutline.open = false)">{{ heading.title }}</a></nav></details><Content /><nav v-if="prev || next" class="prev-next" aria-label="课程分页"><a v-if="prev" class="pager-link prev" :href="href(prev.link)"><small>本专题上一篇</small><strong>{{ prev.text }}</strong></a><a v-if="next" class="pager-link next" :href="href(next.link)"><small>本专题下一篇</small><strong>{{ next.text }}</strong></a></nav></article></main>
       <aside v-if="headings.length" class="next-outline" aria-label="本文目录"><strong>本文目录</strong><a v-for="heading in headings" :key="heading.id" :class="{ sub: heading.level > 2 }" :aria-current="heading.id === activeHeading ? 'location' : undefined" :href="'#' + encodeURIComponent(heading.id)">{{ heading.title }}</a></aside>
     </div>
+    <WechatRail v-if="!home" />
     <footer class="next-footer">造与见 · 从想法到第一个真实客户</footer>
   </div>
 </template>

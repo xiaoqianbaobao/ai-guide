@@ -25,7 +25,7 @@ watch(() => route.path, () => { expanded.value = false })
   <div v-if="isDocument" class="wechat-rail" @keyup.esc="closePanel">
     <div v-if="expanded" id="wechat-rail-panel" class="wechat-rail__panel">
       <div class="wechat-rail__heading"><strong>微信公众号</strong><button ref="closeButton" type="button" class="wechat-rail__close" aria-label="关闭二维码" @click="closePanel">×</button></div>
-      <p>关注公众号，一起交流 AI、产品与创造。</p>
+      <p>获取新教程导读、工程复盘与学习活动消息。完整教程和代码可在网站直接阅读，关注完全自愿。</p>
       <a :href="withBase('/wechat-qr.jpg')" target="_blank" rel="noopener" aria-label="打开微信公众号二维码大图"><img :src="withBase('/wechat-qr.jpg')" alt="微信公众号二维码" width="156" height="156"></a>
       <span>微信扫一扫 · 手机可长按识别</span>
     </div>

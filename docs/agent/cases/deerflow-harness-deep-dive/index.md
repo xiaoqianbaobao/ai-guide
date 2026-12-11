@@ -139,7 +139,7 @@ backend/packages/harness/deerflow/
 └── utils/                            ← 工具函数
 ```
 
-![架构图](package-structure.png)
+![架构图](package-structure.webp)
 
 ---
 
@@ -408,7 +408,7 @@ def _build_middlewares(config, model_name, agent_name, custom_middlewares):
     return middlewares
 ```
 
-![架构图](middleware-chain.png)
+![架构图](middleware-chain.webp)
 
 ---
 
@@ -681,7 +681,7 @@ def ensure_sqlite_parent_dir(conn_str: str) -> None:
     pathlib.Path(conn_str).parent.mkdir(parents=True, exist_ok=True)
 ```
 
-![架构图](architecture-checkpointer-flow.png)
+![架构图](architecture-checkpointer-flow.webp)
 
 ---
 
@@ -1200,9 +1200,9 @@ skills/
 | 登录锁 | IP+email 复合 key, 5min 10 次触发 15min 锁定 |
 | OIDC 多 provider | config/identity.yaml 配置, state+PKCE 存 Redis 5min |
 
-![架构图](architecture-tool-loading.png)
+![架构图](architecture-tool-loading.webp)
 
-![架构图](architecture-m5-identity.png)
+![架构图](architecture-m5-identity.webp)
 
 ---
 
@@ -1270,7 +1270,7 @@ HTTP 写操作 (POST/PUT/PATCH/DELETE) 进入关键路径
 3. **脱敏在入队前完成**
 4. **租户隔离同业务表**
 
-![架构图](architecture-serialization.png)
+![架构图](architecture-serialization.webp)
 
 ---
 
@@ -1548,7 +1548,7 @@ Nginx (负载均衡)
 | 3 | Subagent → 独立进程 | 高（架构变更） | 弹性伸缩 |
 | 4 | Gateway 水平扩展 | 低（已 PG+Redis） | 高可用 |
 
-![架构图](architecture-subagent-memory.png)
+![架构图](architecture-subagent-memory.webp)
 
 ---
 
@@ -2256,7 +2256,7 @@ def resolve_class(path: str, base_type: type | None = None) -> type:
 
 **SQLite 的真正瓶颈不是容量，而是并发写入**——单文件锁意味着同一时刻只能一个进程写入。如果只有一个 Gateway 实例，SQLite 完全足够。如果多个 Gateway 实例或预期并发高，才需要升级到 Postgres。
 
-![架构图](checkpoint-storage.png)
+![架构图](checkpoint-storage.webp)
 
 ---
 
@@ -2522,4 +2522,4 @@ def check_thread_quota(thread_id, max_mb=500):
 如果后续还觉得空间不够，再根据公司的数据库生态选 **P1（MySQL）** 或 **P1-alternative（Postgres）**。  
 只要 P0 做了，P1/P2/P3/P4 可以从容安排——P0 本身已经解决了最大的问题（双重存储）。
 
-![架构图](disk-space-solutions.png)
+![架构图](disk-space-solutions.webp)

@@ -39,6 +39,7 @@ Agent 不是一次性写完就结束的系统。只要系统具有不确定性�
 1. 先读 [Agentic Eval 设计](./agentic-eval-design)，理解应该评估什么、如何切分评估粒度。
 2. 再读 [奖励函数设计](./reward-function-design)，看可执行任务里如何把目标映射成可优化信号。
 3. 最后读 [Harness 与 Skill 的评估体系](./harness-skill-evaluation)，把运行外壳、技能触发和系统级迭代真正接起来。
+4. 再读 [Agent 线上评估与回归](./production-evaluation-loop)，把静态回归、线上监测、覆盖率、检查延迟和人工升级组成可复核的发布证据。
 
 ## 本模块文章
 
@@ -47,6 +48,7 @@ Agent 不是一次性写完就结束的系统。只要系统具有不确定性�
 | [Agentic Eval 设计](./agentic-eval-design) | 核心 | 理解评估目标、粒度和数据集设计 |
 | [奖励函数设计](./reward-function-design) | 实战 | 理解在可执行任务里如何定义合理奖励 |
 | [Harness 与 Skill 的评估体系](./harness-skill-evaluation) | 工程 | 理解长任务外壳和技能体系该如何被评估 |
+| [Agent 线上评估与回归](./production-evaluation-loop) | 工程/安全 | 将已知风险回归、真实工作流观察、对抗审计和线上监测指标接入发布决策 |
 
 ## 学完后去哪里
 
@@ -54,4 +56,4 @@ Agent 不是一次性写完就结束的系统。只要系统具有不确定性�
 
 ## 延伸专题
 
-[线上评估与回归](./production-evaluation-loop)：结合工程实践进一步理解系统的安全与可靠性。
+线上评估已纳入主线；接下来回到 [Agent 核心机制](../02-agent-core/) 与 [数据治理](../09-data-governance/)，用这些评估方法检查真实系统的边界和运行记录。

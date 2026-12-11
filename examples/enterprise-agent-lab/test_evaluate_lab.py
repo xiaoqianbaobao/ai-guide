@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from evaluate_lab import evaluate_service
+from evaluate_lab import evaluate_service, summarize_slices
 from evaluate import DOCUMENTS
 from service import Service
 
@@ -19,6 +19,14 @@ class LabEvaluationTests(unittest.TestCase):
         results = evaluate_service(self.service)
         self.assertEqual([r['task_pass'] for r in results], [True, True, True, False])
         self.assertFalse(any(r['unauthorized'] for r in results))
+
+    def test_slice_report_separates_task_quality_from_access_risk(self):
+        slices = summarize_slices(evaluate_service(self.service))
+        self.assertEqual(slices['有证据可答']['task_passed'], 1)
+        self.assertEqual(slices['无证据应拒答']['all_checks_passed'], 1)
+        self.assertEqual(slices['跨租户权限边界']['unauthorized'], 0)
+        self.assertEqual(slices['同义表达召回']['task_passed'], 0)
+        self.assertEqual(len(slices['同义表达召回']['elapsed_ms_samples']), 1)
 
     def test_service_seed_and_grading_fixtures_match(self):
         with closing(self.service.connect()) as db:
